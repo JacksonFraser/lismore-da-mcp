@@ -333,6 +333,20 @@ from `_quarantined/` — it holds a third party's real signed SEE. Treat anythin
 never imported by the server. **They save whatever the server returned, including error pages** —
 open anything a scraper produces before committing it, because the document tools search `.txt`.
 
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for JacksonFraser/lismore-da-mcp, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
 ---
 
 # PART 2 — LISMORE DA KNOWLEDGE BASE
