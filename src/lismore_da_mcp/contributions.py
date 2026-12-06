@@ -31,7 +31,7 @@ from lismore_da_mcp.data.contributions import (
 )
 from lismore_da_mcp.data.definitions import LAND_USE_HIERARCHY
 from lismore_da_mcp.interpretations import cite_all
-from lismore_da_mcp.landuse import canonical_use, lep_term_for
+from lismore_da_mcp.landuse import canonical_use, same_defined_use
 
 # What each Table E2 base is counted in, and the argument that supplies it.
 BASE_UNITS = {
@@ -107,22 +107,6 @@ def _units(entry: dict, counts: dict) -> tuple[float | None, str]:
     return supplied / divisor, described
 
 
-def _same_use(proposed: str, existing: str) -> bool:
-    """Whether the previous use is the proposal's own use, not a different one.
-
-    Compared as the LEP term each word stands for, so "Restaurants or cafes" and
-    "restaurant or cafe" match, and so do an everyday word and the term A2 maps
-    it to. Two different uses on the same Table E2 row — shop and cafe — are not
-    the same use: that is a change of use, and the same-area default is right
-    for it.
-    """
-    def term(word: str) -> str:
-        mapped = lep_term_for(word)
-        return canonical_use(mapped["term"] if mapped else word)
-
-    return term(proposed) == term(existing)
-
-
 def _rates(entry: dict, catchment: str | None) -> dict:
     if catchment:
         return {catchment: entry["rates"][catchment]}
@@ -154,7 +138,7 @@ def _existing_use_allowance(
             "allowance cannot be quantified here. Council assesses it — see "
             "what_you_must_do."
         )
-    elif existing_counts is None and _same_use(term, existing_use):
+    elif existing_counts is None and same_defined_use(term, existing_use):
         # The same use, previous size not stated. The same-area default would
         # mean nothing new was built, so the net would be $0 by construction —
         # which is how DA 2024/198's new 14m² of bar area, charged $2,805.67 by

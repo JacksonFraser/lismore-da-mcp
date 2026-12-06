@@ -36,14 +36,19 @@ from lismore_da_mcp.approvals import FOOD_WORDS
 from lismore_da_mcp.approvals import relevant as relevant_approvals
 from lismore_da_mcp.data.approvals import APPROVALS
 from lismore_da_mcp.data.checklists import DA_CHECKLISTS, UNIVERSAL_DOCUMENTS
-from lismore_da_mcp.data.definitions import LAND_USE_DEFINITIONS
 from lismore_da_mcp.data.flood import LEP_FLOOD_CLAUSES
 from lismore_da_mcp.data.readiness import DUTY_PLANNER_QUESTIONS, REJECTION_GROUNDS, STATUTORY_CONTENT
 from lismore_da_mcp.data.referrals import CHARACTERISTIC_TRIGGERS, REFERRAL_REQUIREMENTS, is_external
 from lismore_da_mcp.data.zones import ZONES
 from lismore_da_mcp.flood import is_sensitive_or_hazardous
-from lismore_da_mcp.landuse import NOT_A_LAND_USE, canonical_use, classify_land_use
-from lismore_da_mcp.vocabulary import CHECKLIST_SYNONYMS, DEFINITION_SYNONYMS, DOCUMENT_SYNONYMS, resolve
+from lismore_da_mcp.landuse import (
+    NOT_A_LAND_USE,
+    canonical_use,
+    classify_land_use,
+    is_change_of_use,
+    same_defined_use,
+)
+from lismore_da_mcp.vocabulary import CHECKLIST_SYNONYMS, DOCUMENT_SYNONYMS, resolve
 
 
 @dataclass
@@ -77,11 +82,12 @@ class Proposal:
 
     @property
     def is_change_of_use(self) -> bool:
-        return bool(
-            self.existing_use
-            or checklist_key(self.development_type) == "change_of_use"
-            or canonical_use(self.development_type) in _PROCESS_WORDS
-        )
+        return is_change_of_use(self.development_type, self.proposed_use, self.existing_use)
+
+    @property
+    def takes_over_existing_premises(self) -> bool:
+        """A change of use, or the same use continuing in premises that already have one."""
+        return self.is_change_of_use or bool(self.existing_use.strip())
 
     @property
     def is_food(self) -> bool:
@@ -279,17 +285,6 @@ def document_gap(required: list[str], claimed: list[str]) -> dict:
 
 def _permissibility(p: Proposal) -> list[dict]:
     """Can this use operate on this land at all. The one true blocker."""
-    def _defined_term(term: str) -> str:
-        """The Standard Instrument term this describes, or the words themselves.
-
-        Falling back to the caller's own words is deliberate: two uses this
-        server cannot identify are only "the same" if they were typed the same,
-        and guessing past that would produce the one answer that must never be
-        wrong here — "you may not need an application".
-        """
-        match = resolve(term, LAND_USE_DEFINITIONS, DEFINITION_SYNONYMS)
-        return match.key or canonical_use(term)
-
     if canonical_use(p.proposed_use) in _PROCESS_WORDS:
         return [{
             "severity": "stop",
@@ -329,7 +324,7 @@ def _permissibility(p: Proposal) -> list[dict]:
     # no application is needed, so it goes first. Compared on the defined term,
     # not the table row: in E2 a shop and a café both match "Commercial premises".
     if p.existing_use and p.proposed_use:
-        if _defined_term(p.existing_use) == _defined_term(p.proposed_use):
+        if same_defined_use(p.existing_use, p.proposed_use):
             return [{
                 "severity": "confirm_before_lodging",
                 "finding": "The existing use and the proposed use fall under the same defined "
@@ -583,7 +578,7 @@ def _site(p: Proposal) -> list[dict]:
         })
 
     if _chapter_2_in_question(p):
-        if p.is_change_of_use:
+        if p.takes_over_existing_premises:
             findings.append({
                 "severity": "address_in_the_see",
                 "finding": "If the site is on Map 1 or Map 2 of DCP Chapter 2, any external work "
@@ -698,21 +693,21 @@ def open_questions(p: Proposal, has_parking_shortfall: bool | None = None) -> li
     """
     triggered = referral_triggers(p)["integrated_in_question"]
     applies = {
-        "codes_sepp_or_existing_use_rights": p.is_change_of_use,
+        "codes_sepp_or_existing_use_rights": p.takes_over_existing_premises,
         "cbd_boundary": p.in_cbd is None,
         "nimbin_precinct": p.zone_code.strip().upper() == "RU5",
         "flood_planning_level": True,
         "section_64_charge": p.is_food or bool(p.floor_area_sqm),
         "contribution_catchment": not p.catchment,
-        "existing_use_allowance": p.is_change_of_use,
+        "existing_use_allowance": p.takes_over_existing_premises,
         "integrated_development": triggered,
         "parking_contribution_in_lieu": has_parking_shortfall is not False and p.in_cbd is not False,
         # Not only when unknown: the state layer's "no" is a point reading, and
         # the question's own text says it does not stand in for Schedule 5 or
         # Council's conservation area mapping.
         "heritage_status": p.heritage is not True,
-        "gfa_increase_within_tenancy": p.is_change_of_use,
-        "commercial_design_precinct": _chapter_2_in_question(p) and not p.is_change_of_use,
+        "gfa_increase_within_tenancy": p.takes_over_existing_premises,
+        "commercial_design_precinct": _chapter_2_in_question(p) and not p.takes_over_existing_premises,
     }
     return [q for q in DUTY_PLANNER_QUESTIONS if applies.get(q["key"])]
 

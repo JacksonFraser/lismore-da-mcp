@@ -4,6 +4,7 @@ Used by check_permissibility and by the SEE generator.
 """
 
 import re
+import unicodedata
 
 from lismore_da_mcp.data.definitions import (
     LAND_USE_DEFINITIONS,
@@ -207,6 +208,60 @@ def lep_term_for(word: str) -> dict | None:
         "term": entry["term"],
         "named_in_definition": _named_in(word, entry.get("definition", "")),
     }
+
+
+_DEFINED_TERMS = {canonical_use(entry["term"]) for entry in LAND_USE_DEFINITIONS.values()}
+_PROCESS_WORDS = {canonical_use(term) for term in NOT_A_LAND_USE}
+
+
+def _fold_accents(word: str) -> str:
+    return unicodedata.normalize("NFKD", str(word)).encode("ascii", "ignore").decode()
+
+
+def defined_use(word: str) -> str:
+    """The LEP defined term a word names, canonicalised; otherwise the word, canonicalised.
+
+    Reaches a term by its own spelling (either the table's or the Dictionary's)
+    or by `DEFINITION_SYNONYMS`, never by a near-spelling. A word it cannot place
+    is returned as typed, so two such words are the same use only if typed the same.
+    """
+    from lismore_da_mcp.vocabulary import DEFINITION_SYNONYMS, resolve  # noqa: PLC0415
+
+    folded = _fold_accents(word)
+    canonical = canonical_use(folded)
+    if canonical in _DEFINED_TERMS:
+        return canonical
+    match = resolve(folded, LAND_USE_DEFINITIONS, DEFINITION_SYNONYMS)
+    if match.key and match.how in ("exact", "squashed", "synonym"):
+        return canonical_use(LAND_USE_DEFINITIONS[match.key]["term"])
+    return canonical
+
+
+def same_defined_use(a: str, b: str) -> bool:
+    """Whether two words name the same LEP defined use. Blank is never the same as anything."""
+    if not str(a).strip() or not str(b).strip():
+        return False
+    return defined_use(a) == defined_use(b)
+
+
+def is_change_of_use(development_type: str, proposed_use: str, existing_use: str) -> bool:
+    """Whether the proposal changes the use of the land.
+
+    The same defined use before and after is not a change of use, whatever the
+    development type says. Otherwise a stated existing use, a development type
+    that resolves to the change of use checklist, or a process word for the
+    development type ("fitout") makes it one.
+    """
+    from lismore_da_mcp.data.checklists import DA_CHECKLISTS  # noqa: PLC0415
+    from lismore_da_mcp.vocabulary import CHECKLIST_SYNONYMS, resolve  # noqa: PLC0415
+
+    if same_defined_use(existing_use, proposed_use):
+        return False
+    if str(existing_use).strip():
+        return True
+    if resolve(development_type or "", DA_CHECKLISTS, CHECKLIST_SYNONYMS).key == "change_of_use":
+        return True
+    return canonical_use(development_type) in _PROCESS_WORDS
 
 
 def interpretation(mapped: dict) -> str:
