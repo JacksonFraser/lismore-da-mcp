@@ -429,6 +429,36 @@ INTERPRETATIONS = [
         "planner_review": "unreviewed",
     },
     {
+        "key": "unlisted_use_gets_no_rate",
+        "topic": "contributions",
+        "in_one_line": "A use with no Table E2 row gets no figure, rather than the rate of the "
+                       "row nearest to it.",
+        "provision": [
+            {"source": PLAN, "where": "Table E2, note E", "page": 7,
+             "verbatim": "Other development not specified in this table will be assessed in "
+                         "accordance with Section 1.5 and Section 1.6 of this Plan and the per "
+                         "person/PVT rates specified in Table E1."},
+        ],
+        "reading": "A gym, a medical centre, a vehicle repair station or a storage yard is not "
+                   "in Table E2, so note E sends it to a calculation from worker numbers and "
+                   "peak vehicle trips that this server does not have.",
+        "alternative": "Council applies the nearest row. It did so once: DA 2024/337, additions "
+                       "to a vehicle repair station, was charged at the Industry rate to the "
+                       "cent. DA 2024/153, a house becoming a medical centre, was instead "
+                       "charged on the net increase in traffic.",
+        "why_this_one": "Note E is express, and the two notices point different ways. One "
+                        "notice each is an observation, not a rule — a second vehicle repair "
+                        "consent at the Industry rate would be enough to map it.",
+        "cost_if_council_disagrees": "No figure is not nil. Council has charged such uses: "
+                                     "$1,868.60 for additions to a vehicle repair station "
+                                     "(DA 2024/337) and $4,142.15 for a house becoming a medical "
+                                     "centre (DA 2024/153).",
+        "if_wrong_this_tool": "understates the burden",
+        "relied_on_by": ["calculate_da_fees"],
+        "duty_planner_question": None,
+        "planner_review": "unreviewed",
+    },
+    {
         "key": "tourist_rural_published_figure",
         "topic": "contributions",
         "in_one_line": "The published rural rate for tourist accommodation is used, although "
@@ -667,6 +697,36 @@ INTERPRETATIONS = [
                                      "creative and high technology industries and data centres "
                                      "in E3 and MU1, and home industry in MU1.",
         "if_wrong_this_tool": "understates the burden",
+        "relied_on_by": ["check_permissibility"],
+        "duty_planner_question": None,
+        "planner_review": "unreviewed",
+    },
+    {
+        "key": "tattoo_studio_not_placed",
+        "topic": "permissibility",
+        "in_one_line": "A tattoo studio is not read as business premises, so it is reported as "
+                       "unrecognised rather than permitted.",
+        "provision": [
+            {"source": LEP, "where": "Dictionary, business premises",
+             "verbatim": "a service is provided directly to members of the public on a regular "
+                         "basis, and includes funeral homes, goods repair and reuse premises "
+                         "and, without limitation, premises such as banks, post offices, "
+                         "hairdressers, dry cleaners, travel agencies, betting agencies and the "
+                         "like"},
+        ],
+        "reading": "The definition does not name tattooing, and no other LEP term does, so the "
+                   "word is refused and the applicant is told to settle the category with "
+                   "Council.",
+        "alternative": "It is a service provided directly to the public on a regular basis, "
+                       "which is limb (b) of the definition word for word, so a tattoo studio is "
+                       "business premises like a hairdresser.",
+        "why_this_one": "Council approved two in the CBD (DA 2024/246, DA 2026/213), but the one "
+                        "published notice does not say which land use term it was approved "
+                        "under. The alternative is probably right; it waits on a notice or a "
+                        "planner that names the category.",
+        "cost_if_council_disagrees": "An applicant told the use is unrecognised spends a call to "
+                                     "Council on a question with a settled answer.",
+        "if_wrong_this_tool": "overstates the burden",
         "relied_on_by": ["check_permissibility"],
         "duty_planner_question": None,
         "planner_review": "unreviewed",

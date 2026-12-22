@@ -309,10 +309,11 @@ KNOWN_TABLE_DISCREPANCIES = [
     },
 ]
 
-# How a proposed use reaches a Table E2 row. Keys are terms as they appear in
-# LAND_USE_HIERARCHY (data/definitions.py), so a caller saying "cafe" resolves
-# through food and drink premises to retail premises without this table having to
-# enumerate every business.
+# How a proposed use reaches a Table E2 row. Keys are LEP terms: contributions.py
+# reads an everyday word as the LEP term it stands for and walks the LEP's own
+# hierarchy to the nearest key here, so "hairdresser" and "cafe" resolve without
+# this table having to enumerate every business. Only terms Table E2 names, or
+# that sit under one it names, belong here.
 HIERARCHY_TO_TYPE = {
     "retail premises": "retail_premises",
     "shop": "retail_premises",
@@ -327,6 +328,17 @@ HIERARCHY_TO_TYPE = {
     "secondary dwelling": "secondary_dwelling",
     "seniors housing": "seniors_housing",
     "tourist and visitor accommodation": "tourist_accommodation",
+    # Named in the row's own label, and outside tourist and visitor accommodation
+    # in the LEP, so the hierarchy does not reach them.
+    "camping ground": "tourist_accommodation",
+    "caravan park": "tourist_accommodation",
+    "eco-tourist facility": "tourist_accommodation",
+}
+
+# Uses the LEP places under a term Table E2 names, but that the plan takes back
+# out of that row. Without this the hierarchy would charge them at it.
+ROW_EXCLUSIONS = {
+    "residential care facility": "Table E2 note D: 'Excluding residential care facilities'.",
 }
 
 # Section 1.5 / Table E2 note E.

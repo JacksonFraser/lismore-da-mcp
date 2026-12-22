@@ -85,6 +85,26 @@ Checked on 2026-08-09 because this roadmap was about to propose fixing them:
 
 ---
 
+## Working order, set 2026-12-22
+
+The open items below, in the order they are being worked, and what each one changes for a
+business. One item per branch and pull request, as *How to work through this* says.
+
+| Order | Item | What changes for a business |
+|---|---|---|
+| 1 | T2 | A hair salon, a barber and other everyday trades get a contribution figure, and shop → barber is answered *nil* without needing a floor area |
+| 2 | T4 | A business on the floodplain is told to expect a Flood Evacuation Plan |
+| 3 | T3 | Water and sewer charges are given per equivalent tenement, with what Council has actually assessed |
+| 4 | T6 | A pylon sign is no longer headlined as "not a DA" when both real ones needed one |
+| 5 | T10, then T9 | A venue is told its documents have to agree, and what a licensed or live-music use is judged on |
+| 6 | T5 | The timeline shows how long real business DAs took |
+| 7 | T7, A5 | Lot/DP lookup where an address fails; a one-page printable brief |
+| 8 | U1 – U3 | Site history, precedents and the lease-stage check. Each needs a fresh harvest of the tracker first |
+
+Not on the list because they are not code: B2 (a planner's hour), and *The distribution track*.
+
+---
+
 ## The decision this roadmap cannot make
 
 **What shape should reach a business?** The work below is worth doing on any answer, so it is not
@@ -534,7 +554,33 @@ Cite the DA number — public, and enough to re-fetch — never a name.
 **Test.** Pub 14m², existing 0 → $2,814.22. Pub → pub with no existing area → `None` plus `supply`.
 Pub → pub at 10m² → $804.07 (unchanged). **Cost:** an hour.
 
-### T2 — Contributions should resolve words the way every other tool now does · **HIGH**
+### T2 — Contributions should resolve words the way every other tool now does · **DONE 2026-12-22**
+
+> **Landed.** Graded against Council's decisions, Section 7.11 goes from 1 match in 14 to **6**, with
+> no wrong figure: the five new ones are the five changes of use the evidence below lists, now
+> answered *nil* as Council answered them.
+>
+> - **One path for words.** `contributions._resolve` reads the word through `lep_term_for()` and walks
+>   `ancestors()` to the nearest Table E2 row. Hairdresser, barber, dry cleaner, warehouse, factory,
+>   motel, garden centre and granny flat all reach a row they did not; the answer carries
+>   `word_read_as`, the same sentence `check_permissibility` gives.
+> - **The walk stops where the plan does.** The LEP makes a residential care facility a kind of
+>   seniors housing; Table E2 note D takes it out of that row. `ROW_EXCLUSIONS` holds it, so the wider
+>   walk does not charge it. Caravan parks, camping grounds and eco-tourist facilities are named in
+>   the tourist row's own label and were unreachable; they are mapped.
+> - **Nil at any size.** `_nil_at_any_size` answers a change of use with no floor area where the
+>   previous use's rate, on the same base, is no lower in every catchment shown. Not for the same use
+>   (T1), and not where a previous size was stated. A net of nil everywhere needs no catchment to be
+>   counted in the budget.
+> - **Vocabulary:** `hair salon`, `hairdressing salon`, `barber shop` (and `barbershop`), in the
+>   checklist, flood and waste tables as well as the definitions.
+> - **In the register, not the data:** `unlisted_use_gets_no_rate` (cited whenever no figure is
+>   given, so "no figure" is not read as nil) and `tattoo_studio_not_placed`.
+>
+> **Found and left open:** a duplex or townhouse is told it is not in Table E2. It is — by number of
+> bedrooms, which no argument takes. Residential, so outside this repo's main audience.
+
+**Original entry:**
 
 **The evidence.** Since A2, `check_permissibility` reads `hairdresser` as business premises;
 `calculate_da_fees` still says it is "not listed in Table E2 — ask Council", because
