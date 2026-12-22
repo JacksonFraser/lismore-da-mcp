@@ -1708,7 +1708,18 @@ a public hall, because "public" contains "pub". Every tool that names a use alre
 use, matching whole words, and every caller reading from it. A test that no other module keeps such
 a list.
 
-### R3 — Deploy the commit that was tested, and be able to see it · **HIGH**
+### R3 — Deploy the commit that was tested, and be able to see it · **DONE 2026-12-22**
+
+> **Landed.** `scripts/deploy_target.py` picks the newest commit on `main` whose tests passed, whichever
+> job is running, and Render is asked for that commit by name. `/version` on the public server says
+> which commit is running and whether the search index was built; the deploy fails if it is another.
+> `constraints.txt` pins every package, and CI and Render both install from it.
+>
+> **The pins cost something:** they hold back security fixes until someone moves them. The file says
+> how, and R6 is where the reminder belongs.
+>
+> **Not provable from a pull request:** the deploy job only runs on `main`, so the first merge is its
+> first real run.
 
 **The evidence.** The deploy job says a red build cannot reach the public endpoint. It can: the call
 to Render names no commit, so Render builds whatever `main` is at that moment. Two merges close

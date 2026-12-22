@@ -27,7 +27,7 @@ code comments or this file. Keep comments to what the code does and the constrai
 uv sync --extra dev                       # install deps into .venv (Python >=3.14)
 uv sync --extra scraping                  # + httpx/playwright, only for scripts/fetch_*.py
 # Without uv:
-python3.14 -m venv .venv && .venv/bin/python -m pip install -e ".[dev]"
+python3.14 -m venv .venv && .venv/bin/python -m pip install -e ".[dev]" -c constraints.txt
 
 .venv/bin/python -m pytest                # tests (~3.5 min; the index parity tests are the slow ones)
 .venv/bin/ruff check src tests scripts    # lint, incl. a complexity ceiling (see pyproject.toml)
@@ -36,7 +36,7 @@ python3.14 -m venv .venv && .venv/bin/python -m pip install -e ".[dev]"
 .venv/bin/python -m lismore_da_mcp.server # run the server over stdio (what .mcp.json launches)
 MCP_TRANSPORT=http PYTHONPATH=src PORT=8080 \
   .venv/bin/python -m lismore_da_mcp.server   # run the public HTTP transport locally
-curl localhost:8080/health                # → "ok"
+curl localhost:8080/health                # → "ok"; /version → the commit running (null locally)
 ```
 
 CI runs pytest, ruff and pyright; all three must pass. To try a tool without an MCP client, import
@@ -141,7 +141,8 @@ at `/mcp`, `/health`, and an in-process per-IP limiter (`_RateLimitMiddleware`, 
 counted from the right (`LISMORE_TRUSTED_PROXY_HOPS`, default 1); never the left-most entry, which
 the client controls. The first proxied request logs `event=proxy_chain` with the entry count.
 Deployed to https://lismore-da-mcp.onrender.com as an **open, unauthenticated** endpoint; CI
-deploys on push to main after tests pass (see `render.yaml` for why the dashboard, not the
+deploys the newest commit on main whose tests passed (`scripts/deploy_target.py`) and fails if
+`/version` then says another is running. CI and Render install from `constraints.txt` (see `render.yaml` for why the dashboard, not the
 Blueprint, holds the build commands).
 
 **`PUBLIC_MODE` is a privacy switch.** True iff `MCP_TRANSPORT=http`. **The tools that take an

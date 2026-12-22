@@ -31,9 +31,11 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+          cache-dependency-path: constraints.txt
 
       - name: Install
-        run: pip install -e ".[dev]"
+        # The versions Render installs, so a green build is about what is deployed.
+        run: pip install -e ".[dev]" -c constraints.txt
 
       - name: Lint
         run: ruff check src tests scripts
@@ -77,16 +79,34 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # Two pushes in quick succession would otherwise race two builds onto the
-    # same service; the later one wins and the earlier wastes a free-tier build.
+      checks: read
+    # One deploy at a time. A job waiting here is dropped when another arrives, and
+    # the last to arrive is not always the newest commit, so each job deploys the
+    # newest tested commit rather than its own (scripts/deploy_target.py).
     concurrency:
       group: render-deploy
       cancel-in-progress: false
 
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 200
+
+      - name: Choose the newest commit whose tests passed
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(python3 scripts/deploy_target.py "$GITHUB_REPOSITORY")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Deploying $sha"
+
       - name: Trigger deploy
         id: trigger
         env:
+          COMMIT: ${{ steps.target.outputs.sha }}
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           # Not a secret: the id is already in render.yaml and every dashboard
           # URL. The API key is the credential.
@@ -101,7 +121,7 @@ jobs:
             -H "Authorization: Bearer $RENDER_API_KEY" \
             -H "Content-Type: application/json" \
             "https://api.render.com/v1/services/$SERVICE_ID/deploys" \
-            -d '{}' | jq -r '.id')
+            -d "{\"commitId\": \"$COMMIT\"}" | jq -r '.id')
           if [ -z "$id" ] || [ "$id" = "null" ]; then
             echo "::error::Render did not return a deploy id."
             exit 1
@@ -136,12 +156,20 @@ jobs:
           exit 1
 
       - name: Check the deployed server answers
-        # /health only proves the ASGI app booted. This calls a real tool over
-        # the public transport, which is what actually has to work.
+        # /health only proves the ASGI app booted, and "live" that something did.
+        # This checks it is the commit that was asked for, then calls a real tool
+        # over the public transport, which is what actually has to work.
+        env:
+          COMMIT: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
           test "$(curl -sS https://lismore-da-mcp.onrender.com/health)" = "ok"
-          pip install --quiet "mcp>=2.0.0,<3"
+          running=$(curl -sS https://lismore-da-mcp.onrender.com/version | jq -r '.commit')
+          if [ "$running" != "$COMMIT" ]; then
+            echo "::error::The live server is running $running, not $COMMIT."
+            exit 1
+          fi
+          pip install --quiet mcp -c constraints.txt
           python - <<'PY'
           import asyncio
           from mcp.client.streamable_http import streamable_http_client

@@ -166,7 +166,7 @@ def build_http_app():
 
     from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
     from starlette.applications import Starlette
-    from starlette.responses import PlainTextResponse
+    from starlette.responses import JSONResponse, PlainTextResponse
     from starlette.routing import Mount, Route
 
     # stateless=True: no tool here needs cross-request session state, and it keeps the
@@ -178,6 +178,9 @@ def build_http_app():
 
     async def health(_request):
         return PlainTextResponse("ok")
+
+    async def version(_request):
+        return JSONResponse(running_version())
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -197,11 +200,27 @@ def build_http_app():
     app = Starlette(
         routes=[
             Route("/health", health),
+            Route("/version", version),
             Mount("/mcp", app=handle_mcp),
         ],
         lifespan=lifespan,
     )
     return _RateLimitMiddleware(_BodyLimitMiddleware(app), proxy_hops=trusted_proxy_hops())
+
+
+def running_version() -> dict:
+    """Which commit this process is running, and whether its search index was built.
+
+    Both are invisible from outside otherwise: an old build answers as confidently
+    as a new one, and a missing index only makes search slow. Render sets
+    RENDER_GIT_COMMIT; anywhere else the commit is None rather than a guess.
+    """
+    from lismore_da_mcp.index import index_status
+
+    return {
+        "commit": os.environ.get("RENDER_GIT_COMMIT") or None,
+        "search_index": "present" if index_status().get("present") else "absent",
+    }
 
 
 def trusted_proxy_hops() -> int:
