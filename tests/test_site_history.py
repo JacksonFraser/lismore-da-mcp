@@ -160,7 +160,7 @@ class TestWhatItSays:
         for da, record in APPLICATIONS.items():
             answer = history(record["address"])
             listed = " ".join(numbers(answer) + answer.get("older_ones", []))
-            assert site_history._number(da) in listed, record["address"]
+            assert site_history.number(da) in listed, record["address"]
 
 
 class TestTheFile:

@@ -73,3 +73,50 @@ ACTIVITY_WORDS = {
         "hazardous", "offensive",
     ),
 }
+
+# Which businesses are the same kind, for asking whether a consent Council already gave
+# covers the one proposed (earlier_consent.py). Narrow, unlike the lists above: a match
+# leads somebody to ask whether they need a DA, so a wrong one is worse than none. The
+# LEP's own terms are too wide for it. A tattoo studio and an accountant are both
+# business premises, and a consent for one says little about the other.
+SAME_KIND = {
+    "cafe or restaurant": (
+        "cafe", "coffee shop", "coffee house", "espresso bar", "restaurant", "refreshment room",
+        "bistro", "brasserie", "diner", "eatery", "tea room", "tearoom", "pizzeria",
+    ),
+    "takeaway": ("takeaway", "take away", "take-away", "gelato", "ice cream", "frozen yoghurt"),
+    # A pub's consent is not a small bar's: another licence, more patrons, later hours.
+    "bar": ("small bar", "wine bar", "cocktail bar", "bar"),
+    "pub": ("pub", "tavern"),
+    "brewery or distillery": ("brewery", "microbrewery", "brewpub", "distillery"),
+    "live entertainment or functions": (
+        "function centre", "reception centre", "wedding venue", "entertainment facility",
+        "live music", "music venue", "live entertainment", "nightclub", "night club",
+    ),
+    "bottle shop": ("bottle shop", "bottle-o"),
+    "hairdresser or barber": ("hairdress*", "hair dress*", "hair salon", "barber*", "hair and beauty"),
+    "beauty salon": ("beauty", "beautician", "nail*", "brow bar", "lash bar", "hair and beauty"),
+    "tattoo studio": ("tattoo*",),
+    "gym": ("gym", "gymnasium", "personal training", "fitness"),
+    "medical or health practice": (
+        "medical centre", "medical practice", "medical clinic", "doctor", "general practice",
+        "dental", "dentist", "denture", "physio*", "health services facility", "health care practice",
+        "health premises", "consulting room", "pathology",
+    ),
+    "office": ("office", "accountant"),
+    "vehicle repair": ("vehicle repair", "car repair", "motor repair", "mechanic*", "motorcycle repair"),
+    "vehicle sales": ("vehicle sales", "car sales", "car yard"),
+    "child care": ("child care", "childcare", "child minding", "preschool", "pre-school"),
+    "community facility": ("community facility", "community centre"),
+    "place of worship": ("place of public worship", "place of worship", "church"),
+    "funeral home": ("funeral home", "funeral"),
+    "self storage": ("self storage", "self-storage", "storage premises"),
+    "warehouse": ("warehouse", "distribution centre"),
+    "transport depot": ("transport depot",),
+}
+
+# A shop is only a shop when it is nothing above: a barber shop and a coffee shop are not.
+PLAIN_SHOP = ("shop", "retail premises", "retail premise", "retail shop", "retail store", "retail outlet")
+NOT_A_PLAIN_SHOP = ("shop top housing", "shop top", "fish and chip shop", "chicken shop", "cake shop",
+                    "pie shop", "butcher shop", "bakery", "pizza shop", "sandwich shop", "adult shop", "sex shop",
+                    "specialised retail premises")

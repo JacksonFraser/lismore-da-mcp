@@ -9,7 +9,13 @@ import re
 import unicodedata
 from functools import cache
 
-from lismore_da_mcp.data.activities import ACTIVITY_WORDS, NOT_WHAT_IT_SOUNDS_LIKE
+from lismore_da_mcp.data.activities import (
+    ACTIVITY_WORDS,
+    NOT_A_PLAIN_SHOP,
+    NOT_WHAT_IT_SOUNDS_LIKE,
+    PLAIN_SHOP,
+    SAME_KIND,
+)
 
 
 @cache
@@ -42,3 +48,23 @@ def does(activity: str, *descriptions: str) -> bool:
         # A nail bar is not a bar, and is a salon.
         text = _pattern(NOT_WHAT_IT_SOUNDS_LIKE).sub(" ", text)
     return bool(_pattern(ACTIVITY_WORDS[activity]).search(text))
+
+
+def kinds(description: str) -> dict[str, str]:
+    """The kinds of business a description names, each with the word that said so.
+
+    Empty for one this does not know, which is not the same as "no business".
+    """
+    text = _plain(description)
+    without = _pattern(NOT_WHAT_IT_SOUNDS_LIKE).sub(" ", text)
+    found = {}
+    for kind, words in SAME_KIND.items():
+        # "Nail bar" is taken out so that it is not a bar. It is still a beauty salon.
+        hit = _pattern(words).search(text if kind == "beauty salon" else without)
+        if hit:
+            found[kind] = hit.group(0)
+    if not found and not _pattern(NOT_A_PLAIN_SHOP).search(text):
+        hit = _pattern(PLAIN_SHOP).search(text)
+        if hit:
+            found["shop"] = hit.group(0)
+    return found
