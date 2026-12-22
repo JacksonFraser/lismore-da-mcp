@@ -11,8 +11,11 @@ from lismore_da_mcp.contributions import discount_policy, estimate_contribution
 from lismore_da_mcp.data.contributions import (
     DEVELOPMENT_TYPE_RATES,
     DSP_DOLLARS,
+    ROUS_BULK_WATER_CHARGE,
     SECTION_64_CHARGES,
+    SECTION_64_INDEX_SEEN,
     SECTION_64_NOTES,
+    SECTION_64_SEEN,
 )
 from lismore_da_mcp.data.fees import (
     AMENDED_PLAN_FEE_RATE,
@@ -118,6 +121,24 @@ def calculate_da_fee(
         result["⚠️ FEE SCHEDULE OUT OF DATE"] = stale
 
     return result
+
+
+def section_64_rates_now() -> dict:
+    """About what one ET costs in each DSP area, all three lines, to the nearest $10.
+
+    Lismore's 2016 rates at the factor Council was last seen to apply, plus Rous
+    County Council's own charge. A rate, never a total: the ETs are Council's.
+    """
+    rates = {}
+    for area, services in SECTION_64_CHARGES.items():
+        lines = {
+            f"council_{service}": round(rate * SECTION_64_INDEX_SEEN["factor"], -1)
+            for service, rate in services.items() if rate is not None
+        }
+        if area not in ROUS_BULK_WATER_CHARGE["not_in"]:
+            lines["rous_bulk_water"] = ROUS_BULK_WATER_CHARGE["per_ET"]
+        rates[area] = {**lines, "all_lines": sum(lines.values())}
+    return rates
 
 
 def estimate_total_cost(
@@ -247,6 +268,16 @@ def estimate_total_cost(
         "amount": None,
         "rates_per_ET": {area: dict(services) for area, services in SECTION_64_CHARGES.items()},
         "rates_are_in": f"{DSP_DOLLARS} dollars, indexed to Sydney CPI each 1 July since.",
+        "about_per_ET_now": section_64_rates_now(),
+        "how_that_was_worked_out": (
+            f"Council's 2016 rates x {SECTION_64_INDEX_SEEN['factor']}, the factor on the latest "
+            f"notice read ({SECTION_64_INDEX_SEEN['seen_in']}), so slightly low by now; plus Rous "
+            "County Council's bulk water charge, which Council collects on the same notice. Water "
+            "and sewer are assessed separately, so the ETs can differ between lines."
+        ),
+        "rous_county_council": {
+            key: ROUS_BULK_WATER_CHARGE[key] for key in ("per_ET", "year", "status", "where")},
+        "what_council_has_assessed": SECTION_64_SEEN,
         **SECTION_64_NOTES,
     }
     if policy and policy["applies"]:

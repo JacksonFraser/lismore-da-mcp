@@ -155,8 +155,9 @@ Claude: [Uses calculate_da_fees tool]
   contribution is charged on the increase in demand and comes to nil. Lodge
   evidence of the previous use with the DA; the allowance is not automatic.
   In the CBD or South Lismore, Council Policy 11.3.3 may waive it altogether.
-- Not included: Section 64 water and wastewater (ask Council early — a kitchen
-  adds equivalent tenements), notification fees, long service levy.
+- Not included: Section 64 water and wastewater — charged only if the use needs
+  more capacity than the site already has, at about $21,000 per equivalent
+  tenement in South Lismore; notification fees; long service levy.
 
 User: What can I build in an R1 zone?
 

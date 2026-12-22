@@ -470,6 +470,59 @@ SECTION_64_CHARGES = {
     "North Woodburn": {"water": 0, "wastewater": 3000},
 }
 
+# Council applies the DSP rates at one factor, and the notices show it: every
+# Lismore line read divides to 1.27–1.29 (tests/test_section_64.py re-derives them).
+# It is the latest seen, not today's — the index has moved each 1 July since.
+SECTION_64_INDEX_SEEN = {
+    "factor": 1.2875,
+    "seen_in": "DA 2025/157, October 2025: $1,802.11 on $1,400 and $14,291.22 on $11,100",
+}
+
+# Rous County Council's own charge, collected by Lismore City Council as its agent
+# on the same notice. From Rous's documents, never from a notice: the figure on DA
+# 2025/157 does not match the one Rous exhibited for that year.
+ROUS_BULK_WATER_CHARGE = {
+    "per_ET": 10990,
+    "year": "2026-27",
+    "status": (
+        "From Rous County Council's draft Statement of Revenue Policy 2026/27, exhibited April "
+        "2026. Its adoption was not confirmed. The 2024-25 charge, adopted, was $10,350."
+    ),
+    "last_adopted": {"per_ET": 10350, "year": "2024-25"},
+    "where": (
+        "The bulk water supply area, which covers Lismore City Council excluding Nimbin."
+    ),
+    "not_in": ["Nimbin"],
+    "source": "documents/fees/rous-bulk-water-developer-charge-extracts.txt",
+}
+
+# What Council assessed, off the Notices of Determination. An observation: it shows
+# the size of the thing and decides nothing.
+SECTION_64_SEEN = {
+    "charged": [
+        {"da": "DA 2024/153", "use": "dwelling to medical centre",
+         "water_ET": 0.2, "sewer_ET": 0.89, "charge": 9763.16},
+        {"da": "DA 2024/337", "use": "additions to a vehicle repair station",
+         "water_ET": 0.13, "sewer_ET": 0.13, "charge": 2659.35},
+        {"da": "DA 2025/157", "use": "new two-storey gym",
+         "water_ET": 1.21, "sewer_ET": 1.21, "charge": 32732.10},
+        {"da": "DA 2025/29", "use": "hair salon",
+         "water_ET": 0.0, "sewer_ET": 0.11, "charge": 906.95,
+         "note": "Reduced to nil under Policy 11.3.3."},
+    ],
+    "out_of": 15,
+    "food_premises": (
+        "None of the four cafe and food premises consents read carried the charge. Policy "
+        "11.3.3 was in force for some of them, so this does not show that a cafe is exempt."
+    ),
+    "source": (
+        "Notices of Determination on Council's public DA Tracker, business DAs lodged since "
+        "1 July 2024, read 27 September 2026. What Council did, not a rule."
+    ),
+}
+
+SECTION_64_POLICY_SOURCE = "documents/fees/policy-6.1.4-section-64-extracts.txt"
+
 SECTION_64_NOTES = {
     "what_it_is": (
         "Section 64 of the Local Government Act 1993 lets Council levy developer charges "
@@ -478,20 +531,25 @@ SECTION_64_NOTES = {
         "roughly one house."
     ),
     "why_no_figure": (
-        "Two things stop a number being produced here. The rates above are in 2016 dollars "
-        "and are adjusted each 1 July by Sydney CPI, and the DSP carries no table "
-        "converting a non-residential use into ETs — Council assesses that per proposal. "
-        "So the charge is real and can be large, but only Council can quote it."
+        "The rate per ET can be estimated and the number of ETs cannot: the DSP carries no "
+        "table converting a non-residential use into ETs, and Council assesses that per "
+        "proposal, less what the site is already entitled to. So the charge is real and can "
+        "be large, but only Council can quote it."
     ),
-    "who_it_catches": (
-        "A food premises is the classic case: a cafe or restaurant in a tenancy previously "
-        "used as a shop or office can be assessed at several ETs of additional water and "
-        "wastewater demand, because of the kitchen. Ask Council for the ET assessment "
-        "before signing a lease, not after lodgement."
+    "when_it_is_charged": (
+        "Only on demand above what the site is already entitled to: Council Policy 6.1.4 says "
+        "\"A S64 charge will only be levied against a development where the ET evaluation is "
+        "above the current entitlement.\" So a change of use in an existing tenancy may owe "
+        "nothing, and one that uses much more water than the last tenant may owe a lot. Ask "
+        "Council for the site's entitlement and its ET assessment before signing a lease, not "
+        "after lodgement."
     ),
-    "also": (
-        "Rous County Council levies its own bulk water developer charge in its supply area, "
-        "separately from Lismore City Council's."
+    "how_council_works_out_the_ETs": (
+        "Policy 6.1.4 lists historical water consumption (1 ET = 250 kL a year), used for cafes, "
+        "restaurants, shopping centres and hospitals; a count of plumbing fixture units, used "
+        "for sporting venues, light industrial and commercial premises; information the "
+        "developer supplies; or the guidelines in its Appendix B. The previous tenant's water "
+        "bills and a list of the fixtures being added are what to bring."
     ),
     "timing": (
         "A Compliance Certificate (or Linen Plan for a subdivision) is not issued until the "
