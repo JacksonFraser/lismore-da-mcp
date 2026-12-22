@@ -98,7 +98,7 @@ is due, and changing the figure without its dates fails a test.
 | Layer | Where | What |
 |---|---|---|
 | Facts | `data/` | Hand-transcribed source content: zones, parking, contributions, fees, definitions, standards, referrals, flood, heritage, heritage items, commercial, waste, nimbin, signage, timing, readiness, interpretations, … |
-| Domain logic | `fees.py`, `contributions.py`, `parking.py`, `signage.py`, `approvals.py`, `timing.py`, `readiness.py`, `brief.py` (what is on the printed page) and `brief_page.py` (drawing it), `flood.py`, `standards.py`, `heritage.py`, `commercial.py`, `waste.py`, `villages.py`, `interpretations.py`, `activities.py`, `landuse.py`, `addresses.py`, `parcels.py`, `site_history.py`, `earlier_consent.py`, `lease.py`, `search.py`, `index.py`, `vocabulary.py` | Computation over the facts. |
+| Domain logic | `fees.py`, `contributions.py`, `parking.py`, `signage.py`, `approvals.py`, `timing.py`, `readiness.py`, `brief.py` (what is on the printed page) and `brief_page.py` (drawing it), `flood.py`, `standards.py`, `heritage.py`, `commercial.py`, `waste.py`, `villages.py`, `interpretations.py`, `activities.py`, `landuse.py`, `addresses.py`, `parcels.py`, `site_history.py`, `earlier_consent.py`, `lease.py`, `precedents.py`, `search.py`, `index.py`, `vocabulary.py` | Computation over the facts. |
 | Tools | `tools/` | One module per domain. Handlers format; they do not compute. |
 | SEE | `see/` | `draft` for the written SEE; `fields`, `layout`, `fill`, `generate`, `parsers` for the Council PDF. |
 | Plumbing | `registry.py`, `app.py`, `transport.py`, `observability.py`, `config.py` | Registration, the `Server` object, stdio/HTTP, logging, paths. |
@@ -317,6 +317,9 @@ own number each change without the others.
 **`earlier_consent.py` only ever leads to a question.** Where the snapshot holds an approval of the same
 kind of business at the site, the brief asks first whether that consent can be used. It never says a
 DA is not needed, and when unsure it stays quiet: read its docstring before widening a match.
+
+**`precedents.py` lists real decisions and never a chance of approval.** Nearly everything Council decides
+is approved, so a rate misleads. Refusals come first, and nothing is summed up from fewer than three.
 
 **Never add a figure you have not read in the source document**, and prefer recording an absence
 to a plausible guess. Invented figures look researched because they collide with a real number

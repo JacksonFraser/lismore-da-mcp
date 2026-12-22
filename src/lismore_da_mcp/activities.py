@@ -11,6 +11,7 @@ from functools import cache
 
 from lismore_da_mcp.data.activities import (
     ACTIVITY_WORDS,
+    ALSO_CALLED,
     NOT_A_PLAIN_SHOP,
     NOT_WHAT_IT_SOUNDS_LIKE,
     PLAIN_SHOP,
@@ -48,6 +49,12 @@ def does(activity: str, *descriptions: str) -> bool:
         # A nail bar is not a bar, and is a salon.
         text = _pattern(NOT_WHAT_IT_SOUNDS_LIKE).sub(" ", text)
     return bool(_pattern(ACTIVITY_WORDS[activity]).search(text))
+
+
+def also_called(description: str) -> set[str]:
+    """Kinds this may be under a wider name Council uses. For `precedents.py` only."""
+    text = _plain(description)
+    return {kind for kind, words in ALSO_CALLED.items() if _pattern(words).search(text)}
 
 
 def kinds(description: str) -> dict[str, str]:

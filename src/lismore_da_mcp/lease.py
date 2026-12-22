@@ -2,14 +2,14 @@
 
 The lease is where the money is committed, and it comes before the DA. This says what is
 already known that bears on it, in the order that could change the decision: whether the
-use is allowed there, whether a DA is needed, what was refused, what the wait costs in
-rent, and what else is payable.
+use is allowed there, whether a DA is needed, what was refused, what happened to others
+like it, what the wait costs in rent, and what else is payable.
 
 It never predicts a decision, and only says to hold off where the table prohibits the use.
 What Council will decide, and what the lease says, are for Council and a solicitor.
 """
 
-from lismore_da_mcp import earlier_consent
+from lismore_da_mcp import earlier_consent, precedents
 from lismore_da_mcp.activities import kinds
 from lismore_da_mcp.brief import charges_known, charges_unknown, table_reading
 from lismore_da_mcp.landuse import ancestors, canonical_use, lep_term_for
@@ -39,6 +39,11 @@ def before_you_sign(p: Proposal, weekly_rent: float | None = None) -> list[tuple
                 f"{number(r['da'])}, on {long_date(r['decided'])}: {_shorter(r['what'])}. Read why in the "
                 "decision on Council's DA Tracker, and ask the Duty Planner what would be different for you.")
                for r in earlier_consent.refusals(p.proposed_use, p.site)[:2]]
+    # Without how long they took. Many are years old and quicker than Council is now, and a
+    # shorter wait beside the real one is the one people would budget for.
+    points += [(f"Others like it ({g.name})", f"{precedents.in_a_line(g, waits=False)} Each is decided on its own site, so read one "
+                                             "near yours rather than counting on the number.")
+               for g in precedents.groups(p.proposed_use) if precedents.in_a_line(g)]
     points.append(("Rent while you wait", _rent(weekly_rent)))
     known = dict(charges_known(p, {}))
     points += [("Council's contribution", known["Section 7.11 contribution"] + _credit(p)),

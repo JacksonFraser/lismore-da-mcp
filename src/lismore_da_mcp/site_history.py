@@ -131,20 +131,28 @@ def number(da: str) -> str:
     return f"DA {da.removesuffix('/1')}"
 
 
-def days_to_decide_changes_of_use(since: str) -> list[int]:
-    """Lodged to decided, in days, for each new change of use lodged since a day, shortest first.
+def days_to_decide(record: dict) -> int | None:
+    """Lodged to decided, for one Council approved or refused itself.
 
-    Approved or refused by Council. One that was withdrawn, went to court or is still waiting
-    says nothing about how long a decision takes. Nor does a change to an earlier consent.
+    None for one that was withdrawn, went to court or is still waiting, which says nothing
+    about how long a decision takes.
     """
-    return sorted(
-        (date.fromisoformat(r["decided"]) - date.fromisoformat(r["lodged"])).days
-        for r in APPLICATIONS.values()
-        if r["da"].endswith("/1") and r["decided"] and (r["lodged"] or "") >= since
-        # Council's own dates are the wrong way round on three records.
-        and r["decided"] >= r["lodged"]
-        and (r["outcome"] == "refused" or r["outcome"].startswith("approved") and "court" not in r["outcome"])
-        and CHANGE_OF_USE.search(r["what"]))
+    decided_here = record["outcome"] == "refused" or (
+        record["outcome"].startswith("approved") and "court" not in record["outcome"])
+    # Council's own dates are the wrong way round on three records.
+    if not decided_here or not record["lodged"] or not record["decided"] or record["decided"] < record["lodged"]:
+        return None
+    return (date.fromisoformat(record["decided"]) - date.fromisoformat(record["lodged"])).days
+
+
+def days_to_decide_changes_of_use(since: str) -> list[int]:
+    """The days for each new change of use lodged since a day, shortest first.
+
+    A change to an earlier consent is another kind of application and is left out.
+    """
+    days = [days_to_decide(r) for r in APPLICATIONS.values()
+            if r["da"].endswith("/1") and (r["lodged"] or "") >= since and CHANGE_OF_USE.search(r["what"])]
+    return sorted(d for d in days if d is not None)
 
 
 def _lots_at(address: str) -> list[str]:
@@ -214,13 +222,13 @@ def describe(looked_up: Site) -> dict:
     answer["found"] = len(records)
     answer["in_short"] = _in_short(records)
     answer["read_first"] = _read_first(records)
-    answer["applications"] = [_shown(r, found[r["da"]]) for r in records[:SHOWN]]
+    answer["applications"] = [shown(r, found[r["da"]]) for r in records[:SHOWN]]
     if len(records) > SHOWN:
         answer["older_ones"] = [f"{number(r['da'])}: {r['outcome']}" for r in records[SHOWN:]]
     lead = _use_to_claim(records)
     if lead:
         answer["evidence_of_the_existing_use"] = lead
-    return answer | {"limits": _limits()}
+    return answer | {"limits": limits()}
 
 
 def in_brief(site: Site | None, most: int = 3) -> tuple[str, list[str]]:
@@ -252,7 +260,7 @@ def _in_short(records: list[dict]) -> str:
     return f"{total} since {SINCE[:4]}: " + "; ".join(f"{n} {what}" for what, n in counts.items()) + "."
 
 
-def _shown(record: dict, how: str) -> dict:
+def shown(record: dict, how: str) -> dict:
     shown = {"da": number(record["da"]), "outcome": record["outcome"], "lodged": record["lodged"],
              "decided": record["decided"], "address": record["address"], "what": record["what"]}
     consent, _, stage = record["da"].rpartition("/")
@@ -325,7 +333,7 @@ def _nothing(where: Place | None) -> dict:
     """Nothing found, which on a street that was read is an answer, and elsewhere is not."""
     if where and _covered(where):
         return {"found": 0, "in_short": f"No business application since {SINCE[:4]} was found at this address.",
-                "limits": _limits()}
+                "limits": limits()}
     return {
         "found": None,
         "in_short": "This site is not in the snapshot, so nothing is known either way.",
@@ -336,7 +344,7 @@ def _nothing(where: Place | None) -> dict:
     }
 
 
-def _limits() -> list[str]:
+def limits() -> list[str]:
     return [
         f"This is what Council's DA Tracker showed on {long_date(READ_ON)}. Anything lodged or decided "
         "since is not here.",

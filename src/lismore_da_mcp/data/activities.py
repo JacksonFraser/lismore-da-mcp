@@ -115,6 +115,20 @@ SAME_KIND = {
     "transport depot": ("transport depot",),
 }
 
+# Kinds near enough to learn from where there are too few of the one proposed. Not the
+# same business, so what is found this way is always said to be the other kind.
+NEAR_KINDS = (
+    ("cafe or restaurant", "takeaway"),
+    ("hairdresser or barber", "beauty salon", "tattoo studio"),
+    ("bar", "pub", "brewery or distillery", "live entertainment or functions", "bottle shop"),
+    ("self storage", "warehouse", "transport depot"),
+    ("vehicle repair", "vehicle sales"),
+)
+
+# Council writes a gym up by the LEP's term, which is wider: dance, martial arts and indoor
+# sport are recreation facilities too. Good enough to learn from, not to rely on a consent.
+ALSO_CALLED = {"gym": ("recreation facilit*", "recreational facilit*")}
+
 # A shop is only a shop when it is nothing above: a barber shop and a coffee shop are not.
 PLAIN_SHOP = ("shop", "retail premises", "retail premise", "retail shop", "retail store", "retail outlet")
 NOT_A_PLAIN_SHOP = ("shop top housing", "shop top", "fish and chip shop", "chicken shop", "cake shop",
