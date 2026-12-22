@@ -16,6 +16,7 @@ see them in — so it stays stable and reviewable rather than depending on dict
 iteration.
 """
 
+import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -121,7 +122,18 @@ _JSON_TYPES: dict[str, tuple[type, ...]] = {
 # The schema keywords `validate_arguments` enforces. Nothing else validates
 # arguments, so a schema keyword not listed here would document a constraint that
 # is never checked; tests/test_registry.py fails if a tool declares one.
-_ENFORCED_KEYWORDS = frozenset({"type", "description", "minimum", "maximum", "items"})
+_ENFORCED_KEYWORDS = frozenset({"type", "description", "minimum", "maximum", "maxLength", "items"})
+
+# How big an argument may be, whether or not its schema says so (ROADMAP.md R1).
+# The matching here compares phrases and the search scores words, so a tool's cost
+# grows with what it is sent, and the public endpoint is open. Every limit is far
+# above anything an application holds; a property that needs more declares
+# `maxLength`. They are not advertised in the schemas, which every client loads
+# into its context — the refusal says what the limit is.
+DEFAULT_MAX_LENGTH = 500
+MAX_ARRAY_ITEMS = 100
+MAX_NUMBER = 1e10
+MAX_ARGUMENTS_LENGTH = 50_000
 
 
 # The names callers actually use for the same few concepts, and where each lands.
@@ -225,6 +237,19 @@ def resolve_aliases(name: str, arguments: dict) -> tuple[dict, dict | None]:
     return resolved, None
 
 
+def oversized(arguments: dict) -> dict | None:
+    """Refuse a call whose arguments are too big to look at, before anything reads them.
+
+    Ahead of the alias step and the gate, both of which quote argument names back.
+    """
+    if len(json.dumps(arguments, default=str)) <= MAX_ARGUMENTS_LENGTH:
+        return None
+    return {
+        "error": f"The arguments are longer than {MAX_ARGUMENTS_LENGTH:,} characters in total.",
+        "note": "Send a short description of the proposal. Documents are not read here.",
+    }
+
+
 def _type_error(argument: str, expected: str, value) -> str | None:
     """Return a description of the mismatch, or None if the value fits."""
     allowed = _JSON_TYPES.get(expected)
@@ -250,7 +275,7 @@ def validate_arguments(name: str, arguments: dict) -> dict | None:
         return {"error": f"Unknown tool: {name}", "available_tools": sorted(_REGISTRY)}
 
     schema = registration.schema
-    for check in (_unknown, _missing, _wrong_type, _non_finite, _out_of_range):
+    for check in (_unknown, _missing, _wrong_type, _non_finite, _too_long, _out_of_range):
         error = check(schema, arguments)
         if error:
             return error
@@ -335,6 +360,28 @@ def _non_finite(schema: dict, arguments: dict) -> dict | None:
     }
 
 
+def _too_long(schema: dict, arguments: dict) -> dict | None:
+    properties = schema.get("properties", {})
+    too_long = []
+    for key, value in arguments.items():
+        spec = properties.get(key, {})
+        limit = spec.get("maxLength", DEFAULT_MAX_LENGTH)
+        if isinstance(value, str) and len(value) > limit:
+            too_long.append(f"{key} may be {limit:,} characters, received {len(value):,}")
+        elif isinstance(value, list):
+            if len(value) > MAX_ARRAY_ITEMS:
+                too_long.append(f"{key} may hold {MAX_ARRAY_ITEMS} items, received {len(value):,}")
+            elif any(isinstance(item, str) and len(item) > limit for item in value):
+                too_long.append(f"each item of {key} may be {limit:,} characters")
+    if not too_long:
+        return None
+    return {
+        "error": "Argument(s) too long: " + "; ".join(too_long),
+        "note": "Send a name or a short phrase. Nothing is cut short, because the part cut off "
+                "could be the part that changes the answer.",
+    }
+
+
 def _out_of_range(schema: dict, arguments: dict) -> dict | None:
     # A negative area or cost yields a smaller number, not a visible error, so
     # it is refused loudly rather than clamped.
@@ -349,9 +396,9 @@ def _out_of_range(schema: dict, arguments: dict) -> dict | None:
         minimum = spec.get("minimum")
         if minimum is not None and value < minimum:
             out_of_range.append(f"{key} must be at least {minimum}, received {value}")
-        maximum = spec.get("maximum")
-        if maximum is not None and value > maximum:
-            out_of_range.append(f"{key} must be at most {maximum}, received {value}")
+        maximum = spec.get("maximum", MAX_NUMBER)
+        if value > maximum:
+            out_of_range.append(f"{key} must be at most {maximum:,.10g}, received {value:.10g}")
     if not out_of_range:
         return None
     return {
