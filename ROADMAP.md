@@ -100,7 +100,7 @@ business. One item per branch and pull request, as *How to work through this* sa
 | 6 | T10, then T9 | A venue is told its documents have to agree, and what a licensed or live-music use is judged on |
 | 7 | T5 | The timeline shows how long real business DAs took |
 | 8 | A5, then T7 | A one-page printable brief (done); Lot/DP lookup where an address fails |
-| 9 | U1 – U3 | Site history, precedents and the lease-stage check. Each needs a fresh harvest of the tracker first |
+| 9 | U1 – U3 | Site history (done), precedents and the lease-stage check |
 
 Not on the list because they are not code: B2 (a planner's hour), and *The distribution track*.
 
@@ -985,7 +985,25 @@ T8 before T5, which depends on it.
 >   does for fees — loudly only when it is actually stale.
 > - Do T1–T4 first. This phase adds new answers; T fixes wrong and missing ones.
 
-### U1 — `site_history`: what has already been approved here · **HIGH**
+### U1 — `site_history`: what has already been approved here · **DONE 2026-12-22**
+
+> **Landed** as the `site_history` tool and a "Decided here before" list in the brief. The snapshot is
+> 807 business applications on the 46 streets searched, read off the tracker on 22 December 2026, with
+> the lots they are on. Asked about 133 or 135 Keen Street, or Lot 1 or 2 DP 11350, it gives the
+> refused bar and the café with its hours.
+>
+> - **The lot is not a better key than the address, only a different one.** The tracker files an
+>   application under the lots of its day. 48 of the 333 lots under these addresses today have nothing
+>   under their current number, because the land has been divided or joined since. So it matches on
+>   both, and an application also counts for the lot its address is on now.
+> - **What it finds on a second lot counts only through a business on both.** A festival and a mural
+>   project are on lots with nothing else in common.
+> - **Not done: condition headings and hours from every notice.** Sixteen notices have been read (T8), and
+>   their charges and hours are shown. The rest need each PDF opened, which is U2's work.
+> - The harvest was read in a browser, because the tracker turns scripts away without one.
+>   `build_site_history.py harvest` does the same through Playwright and has not been run yet.
+
+**Original entry:**
 
 **The evidence.** The small bar refused in June 2026 (DA 2026/24) sat on the same lots — Lots 1
 and 2, DP 11350 — as a café approved a year earlier (DA 2025/38), whose consent limited trading

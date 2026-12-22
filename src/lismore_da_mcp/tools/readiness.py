@@ -25,6 +25,7 @@ from lismore_da_mcp.parking import (
 )
 from lismore_da_mcp.readiness import Proposal, assess, open_questions, site_constraints
 from lismore_da_mcp.registry import tool
+from lismore_da_mcp.site_history import in_brief
 
 # Both tools describe the same proposal, so they take the same arguments. Two
 # drifting copies of a twelve-argument schema is a maintenance problem, and a
@@ -362,6 +363,7 @@ def prepare_prelodgement_brief(arguments: dict):
         f"     Heritage  {_tri(p.heritage)}",
         f"     Bushfire  {_tri(p.bushfire)}",
         _wrap(how.get("constraints", ""), "     "),
+        *_decided_here(p),
         "",
         "-" * 78,
         "2. ALREADY ANSWERED — please do not spend the session on these",
@@ -440,6 +442,15 @@ def prepare_prelodgement_brief(arguments: dict):
     ]
 
     return [TextContent(type="text", text="\n".join(lines))]
+
+
+def _decided_here(p: Proposal) -> list[str]:
+    """What Council approved or refused at the site before. Nothing where nothing was found."""
+    read_on, decisions = in_brief(p.property_address)
+    if not decisions:
+        return []
+    return ["", f"   Decided here before (Council's DA Tracker, read {read_on}):",
+            *(_bullet(d, "     ") for d in decisions)]
 
 
 def _json(payload: dict) -> list[TextContent]:
