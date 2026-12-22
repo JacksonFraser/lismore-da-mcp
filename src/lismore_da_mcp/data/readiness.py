@@ -290,19 +290,21 @@ DUTY_PLANNER_QUESTIONS = [
         "key": "section_64_charge",
         "question": "What will the Section 64 water and wastewater headworks charge be for this "
                     "use?",
-        "why_it_matters": "For a food premises it is large, it is payable before the Construction "
-                          "Certificate, and it is the charge most likely to arrive as a surprise "
-                          "after the budget is set.",
+        "why_it_matters": "It is charged only where the use needs more water or sewer capacity "
+                          "than the site is already entitled to, so it can be nothing. Where it "
+                          "applies it can be the largest single charge, and it includes Rous "
+                          "County Council's bulk water line as well as Council's own.",
         "cost_if_unresolved": "An unbudgeted four- or five-figure charge at the point where the "
                               "fitout is meant to start.",
-        "why_we_cannot_answer_it": "The Development Servicing Plan's rates are in 2016 dollars, "
-                                   "indexed annually, and it carries no table converting a "
-                                   "non-residential use into equivalent tenements. Only Council "
-                                   "can do that conversion.",
+        "why_we_cannot_answer_it": "The rate per equivalent tenement (ET) can be estimated, but "
+                                   "no table converts a non-residential use into ETs, and the "
+                                   "site's existing entitlement is in Council's records. Only "
+                                   "Council can do that assessment.",
         "applies": "Any use that increases water or wastewater demand — every food premises, and "
                    "most changes of use into one.",
-        "ask_it_as": "How many equivalent tenements will Council assess this use at, and what is "
-                     "the current charge per ET?",
+        "ask_it_as": "How many equivalent tenements (ETs) is this site already entitled to for "
+                     "water and for sewer, how many will this use be assessed at, and what is the "
+                     "current charge per ET, including Rous County Council's?",
     },
     {
         "key": "contribution_discount_policy",

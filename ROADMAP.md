@@ -641,7 +641,32 @@ budget at least $12,730.03, of which $12,310.03 may never be charged.
 `.txt`. Add the original, and add it to `council_sources.DOCUMENTS` so the monthly run notices a new
 version: Council has revised it three times since 2022.
 
-### T3 — Size Section 64 per ET, and add the charge that is missing · **HIGH**
+### T3 — Size Section 64 per ET, and add the charge that is missing · **DONE 2026-12-22**
+
+> **Landed.**
+>
+> - `about_per_ET_now`: all three lines for each DSP area — Council's water and sewer at the factor
+>   it was last seen to apply (1.2875, October 2025), and Rous County Council's bulk water. About
+>   $21,160 per ET in South Lismore. **Still no total.**
+> - **The rule that decides it was missing.** Council Policy 6.1.4 charges only above the site's
+>   current entitlement, and names how non-residential ETs are worked out. Both are quoted, and the
+>   Duty Planner question now asks for the entitlement.
+> - The claim that a café "can be assessed at several ETs" is gone. What Council did assess is given
+>   instead, labelled as observed: 0.11 to 1.21 ETs, on 4 of 15 consents, none of them food premises
+>   — with the caution that Policy 11.3.3 was in force for some of those.
+> - `tests/test_section_64.py` rebuilds every charge above from its ETs and rates, and checks that
+>   each Lismore line divides to a DSP rate.
+>
+> **Left open.**
+>
+> - **Rous's 2026-27 figure ($10,990) is from its exhibited draft.** It was to be deemed adopted if
+>   nobody made a submission; whether anyone did was not established.
+> - **DA 2025/157 shows $10,958 for Rous, and Rous's April 2025 agenda has $10,598 for that year.**
+>   One pair of digits swapped, either on the notice or in our reading of it. At 1.21 ETs it is about
+>   $436. Look at the notice again.
+> - Three sources are held as text extracts, not PDFs: Policy 11.3.3, Policy 6.1.4 and Rous's.
+
+**Original entry:**
 
 **The evidence.** Section 64 was levied in 4 of the 15 business consents, and in both where the
 Section 7.11 table is also readable it was the larger of the two:
