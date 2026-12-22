@@ -1747,17 +1747,6 @@ itself. The layering is only a convention. It holds today by care.
 **The fix.** Move the draft to `see/`, unchanged to the character, and add a test that reads the
 imports and fails on one that goes up a layer.
 
-### R8 — The SEE draft contradicted itself about permission · **DONE 2026-12-22**
-
-> **Found while moving it (R5), and kept separate because it changes the text.** A warehouse in R1 was
-> "prohibited in Zone R1" in section 4.1.2, and "permissible with consent" in sections 6 and 7 of the
-> same document. Those sections now say it only where 4.1.2 found it, and otherwise ask the applicant
-> to settle it with Council. Drafts for a permitted use are unchanged.
->
-> **Left open:** sections 6 and 7 still state that the proposal complies with the DCP and has minimal
-> impact, whatever the parking and flood sections found. They are drafting for the applicant to
-> check, but they should rest on those sections too.
-
 ### R6 — A register of what goes stale · **MED**
 
 **The evidence.** The fee schedule has `schedule_status()`. Nothing else does: the Section 64 index
@@ -1776,6 +1765,17 @@ thousand tokens of the caller's context, most of it not about their question.
 **The fix.** With no topic, return the headings and the few answers that always matter, and say which
 topic to ask for. It changes what tools say, so it needs a scenario run read by a person, not only a
 diff. Not started for that reason.
+
+### R8 — The SEE draft contradicted itself about permission · **DONE 2026-12-22**
+
+> **Found while moving it (R5), and kept separate because it changes the text.** A warehouse in R1 was
+> "prohibited in Zone R1" in section 4.1.2, and "permissible with consent" in sections 6 and 7 of the
+> same document. Those sections now say it only where 4.1.2 found it, and otherwise ask the applicant
+> to settle it with Council. Drafts for a permitted use are unchanged.
+>
+> **Left open:** sections 6 and 7 still state that the proposal complies with the DCP and has minimal
+> impact, whatever the parking and flood sections found. They are drafting for the applicant to
+> check, but they should rest on those sections too.
 
 ---
 
