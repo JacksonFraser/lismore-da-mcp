@@ -1763,7 +1763,13 @@ itself. The layering is only a convention. It holds today by care.
 **The fix.** Move the draft to `see/`, unchanged to the character, and add a test that reads the
 imports and fails on one that goes up a layer.
 
-### R6 — A register of what goes stale · **MED**
+### R6 — A register of what goes stale · **DONE 2026-12-22**
+
+> **Landed.** `scripts/check_dated_facts.py` lists eleven, each with the day it was read, the day to look
+> again and how. The quarterly workflow opens an issue for whatever is due. Changing one of the figures
+> without its dates fails a test. Five are due first, on 1 February 2027: Rous's draft charge, the
+> Section 64 index factor, the package pins, and **the copies of the LEP and the EP&A Regulation, which
+> nothing re-fetched or warned about**.
 
 **The evidence.** The fee schedule has `schedule_status()`. Nothing else does: the Section 64 index
 factor, Rous County Council's charge (from a draft), Policy 11.3.3 (revised three times in four

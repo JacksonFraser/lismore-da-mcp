@@ -41,6 +41,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The figures no document check can watch: read off a notice, a draft, a web page
+  # or a count. Its own job, so a blocked download does not hide it. ROADMAP R6.
+  dated-facts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Open or update an issue for anything due to be looked at again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/dated-facts.md"
+          code=0
+          python3 scripts/check_dated_facts.py --markdown > "$body" || code=$?
+          cat "$body" >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0) echo "Nothing due."; exit 0 ;;
+            1) ;;
+            *) exit "$code" ;;
+          esac
+          # A crash exits 1 as well, but writes no list.
+          grep -q '^- \[ \]' "$body"
+          label=dated-facts
+          gh label create "$label" --color 1d76db \
+            --description "Figures due to be looked at again" 2>/dev/null || true
+          existing=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$body"
+          else
+            gh issue create --title "Figures due to be looked at again" --label "$label" --body-file "$body"
+          fi
+
   verify:
     runs-on: ubuntu-latest
     # Three consecutive failed downloads stop the run (--give-up-after), so a

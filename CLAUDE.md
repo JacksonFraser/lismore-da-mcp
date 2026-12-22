@@ -86,6 +86,10 @@ The audits, one per data file:
 A presence check is blind to invention. Where a source says something is *not* required or *not*
 set, the audit asserts the absence too; where a table has internal arithmetic, rebuild it.
 
+**A figure read off a notice, a draft, a web page or a count goes in `scripts/check_dated_facts.py`**, with
+a day to look again. The document verifier cannot see those. The quarterly run opens an issue when one
+is due, and changing the figure without its dates fails a test.
+
 ## Architecture
 
 `server.py` is wiring: SDK adapters, dispatch, and re-exports for older
