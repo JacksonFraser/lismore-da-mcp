@@ -61,6 +61,7 @@ print(asyncio.run(call_tool('get_parking_rates', {'development_type': 'restauran
 | `scripts/verify_against_council.py` | Checks the PDFs in `documents/` are still what Council publishes: re-downloads, compares, re-verifies figures, crawls for new documents. Needs the `scraping` extra. Never writes to `documents/`. **Exit codes are a contract:** 0 clean, 1 drift, 3 unverified (something could not be fetched, nothing else wrong), 4 the verifier failed, 2 usage; `--json` / `--issue-body` carry the same verdict. A download that is not a PDF counts as not fetched, never as a changed document. |
 | `.github/workflows/verify-against-council.yml` | Runs the verifier quarterly (3 Feb/May/Aug/Nov — August follows Council's July fees reissue) and on `workflow_dispatch`. Drift opens or comments on a `council-drift` issue; a block or verifier failure goes to a **separate** `council-verify-blocked` issue, so a block reads as neither drift nor clean. Default token only (`contents: read`, `issues: write`), no credentials persisted, fails if `documents/` changed. |
 | `/validate-tracker`, `tracker-validator` agent, `scripts/validate_against_tracker.py` | The only check graded by someone other than us: real business DAs from Council's DA Tracker, graded against the Notices of Determination. `harvest` / `fetch --update` / `grade` / `freeze` (a prediction for an undetermined DA). Inputs are what the applicant knew at lodgement. Notices carry names and emails, so downloads stay in `tracker-cache/` (gitignored and hook-blocked). Live, and needs the `scraping` extra. |
+| `scripts/build_site.py` | Builds the website, `site/index.html`, from `site/template.html` and the tools' own answers. **Run it (with `PYTHONPATH=src`) after changing what a tool says**; `tests/test_site.py` fails until you do. |
 | `scripts/run_scenarios.py` | Runs `SCENARIOS.md` against the real handlers with fixed calls and keeps every answer verbatim; `--compare` lists what changed since an earlier run. It does not judge; an unchanged answer keeps its verdict. Run it after every phase. |
 
 The audits, one per data file:
@@ -157,6 +158,11 @@ Deployed to https://lismore-da-mcp.onrender.com as an **open, unauthenticated** 
 deploys the newest commit on main whose tests passed (`scripts/deploy_target.py`) and fails if
 `/version` then says another is running. CI and Render install from `constraints.txt` (see `render.yaml` for why the dashboard, not the
 Blueprint, holds the build commands).
+
+**The website is a built file, not a page the server draws.** `/` serves `site/index.html`, and only the
+files in `transport.SITE_FILES`. Edit `site/template.html`, never `index.html`. Every sample answer is quoted
+from a tool through `Answer.quote`, which refuses words the tool did not say, so do not write one by hand. The
+page has no script, no form and nothing from another host, and the headers enforce that.
 
 **`PUBLIC_MODE` is a privacy switch.** True iff `MCP_TRANSPORT=http`. **The tools that take an
 applicant's name are not offered in that mode**: `generate_see_draft`, `preview_see_form` and

@@ -12,7 +12,8 @@ An MCP server and knowledge base for assisting with Development Applications (DA
 ## Public Server
 
 A hosted, public instance is running at **https://lismore-da-mcp.onrender.com** — no install
-required. Add it as a remote MCP connector in any MCP-compatible client (Claude, etc.) using its
+required. That address is also the website: what the app does, sample questions with its answers, and
+how to connect it. Add the app as a remote MCP connector in any MCP-compatible client (Claude, etc.) using its
 Streamable HTTP endpoint:
 
 ```
@@ -192,6 +193,7 @@ lismore-da-agent/
 │       ├── see/           # Council SEE form: layout, fill, generate
 │       └── *.py           # Domain logic: fees, contributions, parking,
 │                          #   landuse, search, index, vocabulary, addresses
+├── site/                  # The website: template.html, and index.html built from it
 ├── scripts/               # Audits, document checks, one-off scrapers
 ├── tests/
 └── documents/

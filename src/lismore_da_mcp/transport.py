@@ -11,6 +11,7 @@ from collections import deque
 from mcp.server.stdio import stdio_server
 
 from lismore_da_mcp.app import server
+from lismore_da_mcp.config import SITE_DIR
 from lismore_da_mcp.observability import (
     configure_logging,
     record_index_state,
@@ -160,13 +161,30 @@ class _RateLimitMiddleware:
         hits.append(now)
         await self.app(scope, receive, send)
 
+# The website's files, by address. Listed, so nothing else in the folder can be fetched.
+SITE_FILES = {
+    "/": "index.html",
+    "/sample-brief.pdf": "sample-brief.pdf",
+    "/sample-brief.png": "sample-brief.png",
+}
+
+# The page has no script and loads nothing from anywhere else, and this holds it to that.
+SITE_HEADERS = {
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
+                               "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "referrer-policy": "no-referrer",
+    "x-content-type-options": "nosniff",
+    "cache-control": "public, max-age=3600",
+}
+
+
 def build_http_app():
     """Build the Starlette ASGI app that serves the MCP server over Streamable HTTP."""
     from contextlib import asynccontextmanager
 
     from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
     from starlette.applications import Starlette
-    from starlette.responses import JSONResponse, PlainTextResponse
+    from starlette.responses import FileResponse, JSONResponse, PlainTextResponse
     from starlette.routing import Mount, Route
 
     # stateless=True: no tool here needs cross-request session state, and it keeps the
@@ -181,6 +199,9 @@ def build_http_app():
 
     async def version(_request):
         return JSONResponse(running_version())
+
+    async def site(request):
+        return FileResponse(SITE_DIR / SITE_FILES[request.url.path], headers=SITE_HEADERS)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -199,6 +220,7 @@ def build_http_app():
 
     app = Starlette(
         routes=[
+            *(Route(path, site) for path in SITE_FILES),
             Route("/health", health),
             Route("/version", version),
             Mount("/mcp", app=handle_mcp),
