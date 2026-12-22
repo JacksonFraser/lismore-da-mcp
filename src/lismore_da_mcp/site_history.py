@@ -99,6 +99,8 @@ def _places(application: dict) -> list[Place]:
     return [p for p in (own, *also) if p]
 
 
+CHANGE_OF_USE = re.compile(r"\bchang\w*\s+(?:of|the|in)\s+(?:the\s+)?use\b", re.I)
+
 _PLACES = {da: _places(a) for da, a in APPLICATIONS.items()}
 _LOTS_OF: dict[str, list[str]] = {}
 for _lot, _das in LOTS.items():
@@ -127,6 +129,22 @@ def long_date(iso: str) -> str:
 def number(da: str) -> str:
     """As Council writes it: 'DA 2025/38', and 'DA 2019/17/3' for a change to DA 2019/17."""
     return f"DA {da.removesuffix('/1')}"
+
+
+def days_to_decide_changes_of_use(since: str) -> list[int]:
+    """Lodged to decided, in days, for each new change of use lodged since a day, shortest first.
+
+    Approved or refused by Council. One that was withdrawn, went to court or is still waiting
+    says nothing about how long a decision takes. Nor does a change to an earlier consent.
+    """
+    return sorted(
+        (date.fromisoformat(r["decided"]) - date.fromisoformat(r["lodged"])).days
+        for r in APPLICATIONS.values()
+        if r["da"].endswith("/1") and r["decided"] and (r["lodged"] or "") >= since
+        # Council's own dates are the wrong way round on three records.
+        and r["decided"] >= r["lodged"]
+        and (r["outcome"] == "refused" or r["outcome"].startswith("approved") and "court" not in r["outcome"])
+        and CHANGE_OF_USE.search(r["what"]))
 
 
 def _lots_at(address: str) -> list[str]:

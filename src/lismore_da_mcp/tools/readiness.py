@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 from mcp.types import BlobResourceContents, EmbeddedResource, TextContent
 
-from lismore_da_mcp import brief, brief_page, config
+from lismore_da_mcp import brief, brief_page, config, lease
 from lismore_da_mcp.data.contacts import CONTACT_INFO
 from lismore_da_mcp.data.parking import PARKING_RATES
 from lismore_da_mcp.data.readiness import HOW_TO_USE_THE_SESSION, REJECTION_WINDOW, STATUTORY_CONTENT
@@ -313,13 +313,14 @@ def _bullet(text: str, indent: str = "   ") -> str:
 # check_da_readiness takes the same proposal and has nothing to print.
 BRIEF_ARGUMENTS = {
     **PROPOSAL_ARGUMENTS,
+    'weekly_rent': {'type': 'number', 'description': "Optional. The rent in dollars a week, where they are thinking about a lease. Works out what they would pay while Council decides. Turn a monthly or yearly rent into a weekly one first.", 'minimum': 1},
     'format': {'type': 'string', 'description': "Optional. Use 'pdf' whenever they ask for one page, a PDF or something to print or take in. It returns the finished A4 page as a file: the proposal, the questions with room to write each answer, and the charges. Give them that file as it is, and do not lay out your own from the data. 'text' (the default) is the full brief, to read and talk through. Offer the page to anyone going to the Duty Planner in person."},
 }
 
 
 @tool(
     name='prepare_prelodgement_brief',
-    description="The place to start for anyone who has not yet narrowed the question ('I want to open a cafe at 12 Keen Street'): needs only proposed_use, and with property_address it derives the zone and reads the site constraints itself. Runs the whole walk — permissibility, documents, parking, referrals, approvals — and produces a written brief to take to Lismore Council's free Duty Planner drop-in (Tuesdays and Thursdays, 8:30-10:30am, no appointment). It assembles the questions this server has declined to answer — the CBD parking boundary, the flood planning level, the contributions catchment, the Section 64 charge, whether the change of use needs a DA at all — ranked by what each costs to leave unresolved, and says which questions NOT to spend the session on because they are already answered. Returns plain text to talk through. Asked for a one-page brief, a PDF or a printout, call it with format 'pdf': that returns the finished A4 page as a file to give them as it is, so there is no need to make one.",
+    description="The place to start for anyone who has not yet narrowed the question ('I want to open a cafe at 12 Keen Street'): needs only proposed_use, and with property_address it derives the zone and reads the site constraints itself. Runs the whole walk — permissibility, documents, parking, referrals, approvals — and produces a written brief to take to Lismore Council's free Duty Planner drop-in (Tuesdays and Thursdays, 8:30-10:30am, no appointment). It assembles the questions this server has declined to answer — the CBD parking boundary, the flood planning level, the contributions catchment, the Section 64 charge, whether the change of use needs a DA at all — ranked by what each costs to leave unresolved, and says which questions NOT to spend the session on because they are already answered. For a business it opens with what to settle before signing a lease; pass weekly_rent to include what the wait costs in rent. Returns plain text to talk through. Asked for a one-page brief, a PDF or a printout, call it with format 'pdf': that returns the finished A4 page as a file to give them as it is, so there is no need to make one.",
     properties=BRIEF_ARGUMENTS,
     required=['proposed_use'],
 )
@@ -330,7 +331,8 @@ def prepare_prelodgement_brief(arguments: dict):
     p, how = _proposal(arguments)
     parking = _parking(p, arguments.get("spaces_provided"))
     if wanted == "pdf":
-        return _one_page(p, how, open_questions(p, parking.get("shortfall") if parking else None))
+        return _one_page(p, how, open_questions(p, parking.get("shortfall") if parking else None),
+                         arguments.get("weekly_rent"))
     result = assess(p, has_parking_shortfall=parking.get("shortfall") if parking else None)
     questions = open_questions(p, parking.get("shortfall") if parking else None)
     duty = CONTACT_INFO["duty_planner"]
@@ -349,6 +351,7 @@ def prepare_prelodgement_brief(arguments: dict):
               "in it is a determination, and nothing said at a duty planner session binds "
               "Council.", ""),
         "",
+        *_before_you_sign(p, arguments.get("weekly_rent")),
         "-" * 78,
         "1. THE PROPOSAL",
         "-" * 78,
@@ -451,6 +454,14 @@ FOR_ONE_PAGE = ("Note for the assistant, not part of the brief: if they want one
                 "not lay this text out as a page of your own.")
 
 
+def _before_you_sign(p: Proposal, weekly_rent: float | None) -> list[str]:
+    """For the business to read, not the counter, so it is the one section with no number."""
+    if not lease.is_for_a_tenant(p, weekly_rent):
+        return []
+    return ["-" * 78, "BEFORE YOU SIGN A LEASE", "-" * 78,
+            *(_bullet(f"{name}: {text}") for name, text in lease.before_you_sign(p, weekly_rent)), ""]
+
+
 def _decided_here(p: Proposal) -> list[str]:
     """What Council approved or refused at the site before. Nothing where nothing was found."""
     read_on, decisions = in_brief(p.site)
@@ -464,7 +475,7 @@ def _json(payload: dict) -> list[TextContent]:
     return [TextContent(type="text", text=json.dumps(payload, indent=2))]
 
 
-def _one_page(p: Proposal, how: dict, questions: list[dict]):
+def _one_page(p: Proposal, how: dict, questions: list[dict], weekly_rent: float | None = None):
     """The brief as one printed page (ROADMAP.md A5)."""
     too_long = brief.too_long_to_print(p)
     if too_long:
@@ -497,6 +508,9 @@ def _one_page(p: Proposal, how: dict, questions: list[dict]):
         "not_on_the_page": "The documents to prepare, the approvals to list and why each question "
                            "matters. Call again without format for those.",
     }
+    if lease.is_for_a_tenant(p, weekly_rent):
+        # Not on the page: what the landlord is asking is not Council's business.
+        response["tell_them_before_they_sign_a_lease"] = dict(lease.before_you_sign(p, weekly_rent))
     if not config.PUBLIC_MODE:
         response["output_path"] = _save(filename, pdf)
         return _json(response)

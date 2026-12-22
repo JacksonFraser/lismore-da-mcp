@@ -83,7 +83,7 @@ claude
 | `check_referrals` | External agency referrals (integrated development) a proposal may trigger |
 | `calculate_da_fees` | What a DA costs: lodgement fee, Council's notification and technology charges, and the Section 7.11 developer contribution — which on a commercial DA is usually far larger than the fee |
 | `get_da_checklist` | Required documents for a DA, by development type |
-| `get_assessment_timeline` | How long a DA takes and what stops the clock — the 40-day period is a deemed-refusal threshold, not a delivery date |
+| `get_assessment_timeline` | How long a DA takes and what stops the clock — the 40-day period is a deemed-refusal threshold, not a delivery date. Also how long real changes of use took, and with `weekly_rent` what that is in rent |
 | `get_other_approvals` | The approvals that are **not** the DA — trade waste, food premises registration, footpath dining, liquor licensing, the CC and the OC — with who issues each and when it is needed, plus conditions Council commonly adds (a flood evacuation plan) |
 | `list_other_approvals` | List every non-DA approval, with the issuing authority |
 | `get_contact_info` | Council contacts and duty planner availability |
@@ -93,7 +93,7 @@ claude
 | Tool | Description |
 |------|-------------|
 | `check_da_readiness` | Check one proposal against the checklist, the site constraints, the referrals and the Regulation's own content requirements, and report what would stop it, what could get it rejected in the first 14 days, and what is still missing |
-| `prepare_prelodgement_brief` | **Start here** if the question is not yet narrow — needs only the proposed use (and ideally the address) and runs the whole walk. A printable brief for Council's free Duty Planner drop-in: the questions this server cannot answer, ranked by what each costs to leave unresolved, and the ones already answered so the fifteen minutes are not spent on them. `format: "pdf"` gives one finished A4 page to hand over as it is: the proposal, the questions with room to write the answers, and the charges |
+| `prepare_prelodgement_brief` | **Start here** if the question is not yet narrow — needs only the proposed use (and ideally the address) and runs the whole walk. A printable brief for Council's free Duty Planner drop-in: the questions this server cannot answer, ranked by what each costs to leave unresolved, and the ones already answered so the fifteen minutes are not spent on them. `format: "pdf"` gives one finished A4 page to hand over as it is: the proposal, the questions with room to write the answers, and the charges. For a business it opens with what to settle before signing a lease, and `weekly_rent` adds what the wait costs |
 
 **Documents**
 

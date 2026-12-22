@@ -58,8 +58,8 @@ def sheet(p: Proposal, questions: list[dict]) -> dict:
         "ask_first": _ask_first(p),
         "questions": [{"ask": _on_paper(q, p), "cost": q["cost_if_unresolved"]} for q in first],
         "also": also,
-        "charges_known": _known(p, numbers),
-        "charges_unknown": _unknown(numbers),
+        "charges_known": charges_known(p, numbers),
+        "charges_unknown": charges_unknown(numbers),
         "foot": [
             f"Prepared with the Lismore DA assistant, an independent tool. Not made, reviewed or "
             f"endorsed by {CONTACT_INFO['council']}.",
@@ -97,7 +97,7 @@ def _mapped(value: bool | None) -> str:
     return "yes" if value else ("not at this point" if value is False else "not checked")
 
 
-def _table_reading(p: Proposal) -> dict | None:
+def table_reading(p: Proposal) -> dict | None:
     """The land use table's answer for this use, or None where it was not asked."""
     zone = ZONES.get(p.zone_code.upper())
     if not zone or canonical_use(p.proposed_use) in {canonical_use(t) for t in NOT_A_LAND_USE}:
@@ -108,7 +108,7 @@ def _table_reading(p: Proposal) -> dict | None:
 def _zone(p: Proposal) -> str:
     if not p.zone_code:
         return "Not known, so whether the use is allowed there has not been checked"
-    reading = _table_reading(p)
+    reading = table_reading(p)
     if not reading or reading["permissible"] is None:
         return f"{p.zone_code}. Whether the use is allowed there is not settled"
     if reading["permissible"] is False:
@@ -121,7 +121,7 @@ def _ask_first(p: Proposal) -> str | None:
     """The one question that comes before the rest: can the use operate there at all."""
     if not p.zone_code:
         return "What zone is this address in, and is this use allowed there?"
-    reading = _table_reading(p)
+    reading = table_reading(p)
     if reading and reading["permissible"] is True:
         return None
     if reading and reading["permissible"] is False:
@@ -139,7 +139,7 @@ def _see(numbers: dict, key: str) -> str:
     return f" (question {numbers[key]})" if key in numbers else ""
 
 
-def _known(p: Proposal, numbers: dict) -> list[tuple[str, str]]:
+def charges_known(p: Proposal, numbers: dict) -> list[tuple[str, str]]:
     fees = [(cost, calculate_da_fee(cost)["estimated_fee"] + cost * IT_SERVICE_CHARGE_RATE)
             for cost in EXAMPLE_COSTS]
     lodgement = " or ".join(f"{_money(fee)} on {_money(cost)} of works" for cost, fee in fees)
@@ -195,7 +195,7 @@ def _contribution(p: Proposal, numbers: dict) -> str:
     return f"{_span(figures, p.catchment)}{basis}.{waiver}"
 
 
-def _unknown(numbers: dict) -> list[tuple[str, str]]:
+def charges_unknown(numbers: dict) -> list[tuple[str, str]]:
     per_et = [area["all_lines"] for area in section_64_rates_now().values()]
     return [
         ("Water and sewer charge",
