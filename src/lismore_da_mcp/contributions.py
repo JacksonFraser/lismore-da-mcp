@@ -22,6 +22,7 @@ optimistic direction leaves it with an unbudgeted consent condition.
 from lismore_da_mcp.data.contributions import (
     CATCHMENT_NOTE,
     CATCHMENTS,
+    CONTRIBUTION_DISCOUNT_POLICY,
     DEVELOPMENT_TYPE_RATES,
     EXISTING_DEVELOPMENT_ALLOWANCE,
     HIERARCHY_TO_TYPE,
@@ -278,6 +279,86 @@ def _nil_at_any_size(
             f"'{existing_use}' read as '{existing_entry['plan_name']}' {existing_how}"
         )
     return allowance
+
+
+def discount_policy(
+    term: str,
+    existing_use: str | None = None,
+    counts: dict | None = None,
+    existing_counts: dict | None = None,
+    in_area: bool | None = None,
+) -> dict | None:
+    """Whether Council Policy 11.3.3 lifts Council's contributions from this proposal.
+
+    `applies` is True, False or None. None is the ordinary answer: the policy's area
+    is drawn on two image maps, so without `in_area` nothing here can settle it. The
+    whole thing is None where the policy has nothing to say — a site stated to be
+    outside the area, a use that is not changing, or a residential proposal.
+
+    The second condition (no additional Council water or sewer infrastructure) is
+    never tested here, so True always travels with it.
+    """
+    if in_area is False or (existing_use and same_defined_use(term, existing_use)):
+        return None
+    # "Businesses", in the policy's words. The LEP's hierarchy, not the Table E2 row:
+    # a dual occupancy has no single row and is still not a business.
+    mapped = lep_term_for(term)
+    start = mapped["term"] if mapped else term
+    if "residential accommodation" in {canonical_use(u) for u in [start, *ancestors(start)]}:
+        return None
+    # With no previous use and no Table E2 row this may be a fence.
+    if not existing_use and not in_area and not resolve_development_type(term)[0]:
+        return None
+
+    policy = CONTRIBUTION_DISCOUNT_POLICY
+    result: dict = {
+        "policy": policy["policy"],
+        "adopted": policy["adopted"],
+        "what_it_does": policy["exempts"],
+        "provided_the_business": policy["conditions"],
+        "source": policy["source"],
+    }
+
+    new = (counts or {}).get("gross_floor_area_m2")
+    old = (existing_counts or {}).get("gross_floor_area_m2")
+    if new is not None and old is not None and new > old * (1 + policy["gfa_increase_limit"]):
+        return {
+            **result,
+            "applies": False,
+            "why_not": (
+                f"The proposal takes the floor area from {old:g}m² to {new:g}m², which is more "
+                f"than the {policy['gfa_increase_limit']:.0%} increase the policy allows. If "
+                "those figures are for the tenancy rather than the building, ask Council which "
+                "it measures."
+            ),
+        }
+
+    result["does_not_cover"] = policy["does_not_cover"]
+    result["it_changes"] = policy["it_changes"]
+    if in_area and existing_use:
+        return {
+            **result,
+            "applies": True,
+            "what_that_means": (
+                "Council's Section 7.11 and Section 64 contributions are nil, so long as the "
+                "business needs no additional Council water or sewer infrastructure. Name the "
+                "policy in the application and ask for the exemption."
+            ),
+        }
+    unknown = [] if in_area else [
+        "whether the site is inside the policy's area — two outlines in Annexure A, which are "
+        "images. The zone does not settle it, and neither does the DCP's CBD parking map"]
+    if not existing_use:
+        unknown.append("whether this is a change of use of an existing building")
+    return {
+        **result,
+        "applies": None,
+        "not_established": unknown,
+        "ask": (
+            "Is this site inside the area of Policy 11.3.3? If it is, Council's Section 7.11 and "
+            "Section 64 contributions may be nil. Pass in_discount_policy_area once you know."
+        ),
+    }
 
 
 def estimate_contribution(

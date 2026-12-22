@@ -698,6 +698,7 @@ def open_questions(p: Proposal, has_parking_shortfall: bool | None = None) -> li
         "nimbin_precinct": p.zone_code.strip().upper() == "RU5",
         "flood_planning_level": True,
         "section_64_charge": p.is_food or bool(p.floor_area_sqm),
+        "contribution_discount_policy": p.is_change_of_use,
         "contribution_catchment": not p.catchment,
         "existing_use_allowance": p.takes_over_existing_premises,
         "integrated_development": triggered,

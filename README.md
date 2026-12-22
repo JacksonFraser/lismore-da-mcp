@@ -154,6 +154,7 @@ Claude: [Uses calculate_da_fees tool]
   last used as a shop, which is also retail premises, so on section 2.7 the
   contribution is charged on the increase in demand and comes to nil. Lodge
   evidence of the previous use with the DA; the allowance is not automatic.
+  In the CBD or South Lismore, Council Policy 11.3.3 may waive it altogether.
 - Not included: Section 64 water and wastewater (ask Council early — a kitchen
   adds equivalent tenements), notification fees, long service levy.
 

@@ -198,7 +198,9 @@ usually the large part. `calculate_da_fees` composes everything quantifiable int
 `budget_at_least`. Three rules: **the catchment is never assumed** (rural is charged more than
 urban); **a change of use is charged only on the increase over the existing lawful use** (plan
 §2.7 — call it the "allowance", not the "credit"); and **Section 64 water/wastewater is named but
-never quantified** — unsourceable charges go in `UNQUANTIFIED_CHARGES`. Fees are on the 2026-27
+never quantified** — unsourceable charges go in `UNQUANTIFIED_CHARGES`. **Council Policy 11.3.3
+may waive both contributions** for a change of use in the CBD or South Lismore; its area is an image
+map, so `in_discount_policy_area` is asked for and never inferred. Fees are on the 2026-27
 schedule and need a July refresh; `schedule_status()` warns only when the scale is actually behind.
 
 **The July ritual**, once Council publishes the new schedule (one PDF, new URL each year):

@@ -615,6 +615,32 @@ a floor area the tool gives no figure, when the answer is nil at any size.
 
 **Cost:** half a day, most of it the test matrix.
 
+### T11 — Council's contribution discount policy for the CBD and South Lismore · **HIGH** · **DONE 2026-12-22**
+
+> **Found while sourcing T3.** DA 2025/29's Section 64 charge went from $906.95 to $0 under "Policy
+> 11.3.3". That policy is on Council's current policy page, and nothing in this repo mentioned it.
+
+**The gap.** Council Policy 11.3.3 (version 4.0, adopted 8 September 2026) exempts a change of use of
+an existing building in the Lismore CBD or South Lismore business precinct from **both** of
+Council's own contributions, if the floor area grows by no more than 10% and no additional Council
+water or sewer infrastructure is needed. An 80m² office becoming a café in the CBD was told to
+budget at least $12,730.03, of which $12,310.03 may never be charged.
+
+**Landed.**
+
+- `CONTRIBUTION_DISCOUNT_POLICY` carries the policy's own words; `contributions.discount_policy()`
+  says whether it applies. **`None` is the ordinary answer**: the area is two outlines on image maps,
+  so it is asked about and never inferred — not from E2, and not from the DCP Chapter 7 parking CBD.
+- `calculate_da_fees` takes `in_discount_policy_area`. Unknown, the budget keeps the contribution and
+  gives `budget_at_least_if_it_applies` beside it. True, the contribution is counted as nil and still
+  shown. Condition (b) is never tested here, so a yes always carries it.
+- **Rous County Council's bulk water charge is not covered**, and the Section 64 part says so.
+- A Duty Planner question for every change of use.
+
+**Left open.** The PDF itself is not in `documents/` — the text was read off it and stored as a
+`.txt`. Add the original, and add it to `council_sources.DOCUMENTS` so the monthly run notices a new
+version: Council has revised it three times since 2022.
+
 ### T3 — Size Section 64 per ET, and add the charge that is missing · **HIGH**
 
 **The evidence.** Section 64 was levied in 4 of the 15 business consents, and in both where the

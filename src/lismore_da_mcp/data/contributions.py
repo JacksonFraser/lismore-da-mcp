@@ -403,6 +403,44 @@ EXISTING_DEVELOPMENT_ALLOWANCE = {
     ),
 }
 
+# Council Policy 11.3.3. It removes both of Council's own contributions for the
+# commonest business DA there is, so it matters more than any rate above — and it
+# sits on Council's policy page, not in the contributions plan, which only says
+# (section 1.6) that an endorsed policy may specify other exemptions.
+#
+# `area` is two outlines on image maps. Nothing here infers it: not from the
+# zone, and not from the DCP Chapter 7 parking map, which is a different line.
+CONTRIBUTION_DISCOUNT_POLICY = {
+    "policy": "Council Policy 11.3.3 — CBD Change of Use Contribution Discount Policy",
+    "adopted": "8 September 2026 (version 4.0)",
+    "source": "documents/fees/policy-11.3.3-cbd-change-of-use-contribution-discount.txt",
+    "exempts": (
+        "Businesses seeking development consent for a change of use of any existing building "
+        "within the Lismore CBD or South Lismore business precinct (refer Annexure A) will be "
+        "exempt from payment of Lismore City Council Section 64 and Section 7.11 development "
+        "contributions or any subsequent plan"
+    ),
+    "conditions": [
+        "utilises the existing buildings/structures on the site and does not increase the Gross "
+        "Floor Area (GFA) by more than 10%",
+        "does not require additional Council owned and operated infrastructure for either its "
+        "reticulated water service or its wastewater service",
+    ],
+    "does_not_cover": (
+        "This policy does not provide an exemption to any Section 64 Contributions for Rous "
+        "County Council."
+    ),
+    "pending_applications": (
+        "It will also be applied to any development application that has been lodged and "
+        "accepted by Lismore City Council on that date but is yet to be determined."
+    ),
+    "gfa_increase_limit": 0.10,
+    "it_changes": (
+        "Council has revised this policy three times since 2022, and version 2.0 ran only to "
+        "30 June 2025. Confirm the current version before relying on it."
+    ),
+}
+
 INDEXATION = (
     f"Rates are stated at the plan's commencement ({PLAN_BASE_QUARTER} quarter) and are "
     "indexed to the date of payment — land acquisition by Sydney CPI, capital works by ABS "
