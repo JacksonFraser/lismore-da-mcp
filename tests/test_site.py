@@ -77,7 +77,9 @@ class TestWhatIsOnThePage:
         assert "repository" not in WORDS
 
     def test_nothing_runs_and_nothing_is_sent(self):
-        assert not re.search(r"<(script|form|iframe|input)\b", PAGE)
+        assert not re.search(r"<(script|form|iframe)\b", PAGE)
+        # The one control is the dark switch, which is only styling.
+        assert re.findall(r"<input[^>]*>", PAGE) == ['<input type="checkbox" id="dark" autocomplete="off">']
         # What the page loads by itself, as against what a person may follow.
         loaded = re.findall(r'(?:src=|url\(|<link[^>]*href=)"?([^")\s>]+)', PAGE)
         assert loaded
@@ -87,6 +89,19 @@ class TestWhatIsOnThePage:
         ids = set(re.findall(r'id="([^"]+)"', PAGE))
         for link in re.findall(r'<a[^>]*href="([^"]+)"', PAGE):
             assert link.startswith("https://") or link[1:] in ids or f"/{link}" in SITE_FILES
+
+
+class TestLightByDefault:
+    def test_the_device_does_not_choose(self):
+        assert "prefers-color-scheme" not in PAGE
+        assert ":root{color-scheme:light;" in PAGE
+
+    def test_the_switch_changes_every_colour_but_the_shared_ones(self):
+        light, dark = (set(re.findall(r"(--[a-z0-9-]+):", block)) for block in (
+            re.search(r":root\{(.*?)\}", PAGE, re.S).group(1),
+            re.search(r":root:has\(#dark:checked\)\{(.*?)\}", PAGE, re.S).group(1)))
+        assert dark < light
+        assert light - dark == {"--on-deep"}
 
 
 class TestServingIt:

@@ -7,10 +7,11 @@
 <meta name="description" content="A free add-on for Claude that answers questions about development applications in Lismore, NSW. See sample questions and the answers it gives. Independent, not Lismore City Council's.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffcb45'/%3E%3Cpath d='M5 13h22l-2-6H7z' fill='%230d4a45'/%3E%3Cpath d='M8 15h16v11H8z' fill='%23b8432b'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:light dark;--bg:#fff;--ink:#15231f;--soft:#4c5b56;--line:#d5dcd8;--field:#ffcb45;--on-field:#15231f;--deep:#0d4a45;--on-deep:#f3fbf8;--link:#0b5f57;--tint:#fff4d3;
+:root{color-scheme:light;--bg:#fff;--ink:#15231f;--soft:#4c5b56;--line:#d5dcd8;--field:#ffcb45;--on-field:#15231f;--deep:#0d4a45;--on-deep:#f3fbf8;--link:#0b5f57;--tint:#fff4d3;
 --hill1:#f3b52c;--hill2:#dd9a1d;--brick:#b8432b;--brick2:#94331f;--trim:#fff3dc;--glass:#bfe0dc;--glass2:#8fc4be;--path:#efe3c8;--road:#55605c;--car:#0d6f8f}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1917;--ink:#eef4f1;--soft:#a9b8b2;--line:#2c3b36;--field:#173a40;--on-field:#fbf3dd;--deep:#0a2f2c;--link:#7fd6c9;--tint:#1a2a26;
---hill1:#12303a;--hill2:#0e2830;--brick:#8c3623;--brick2:#6b2818;--trim:#e8d9b8;--glass:#ffd566;--glass2:#f0b93a;--path:#3c4a46;--road:#1d2725;--car:#2a8fb0}}
+/* Light for everyone, whatever the device is set to. The switch in the header turns this on. */
+:root:has(#dark:checked){color-scheme:dark;--bg:#0f1917;--ink:#eef4f1;--soft:#a9b8b2;--line:#2c3b36;--field:#173a40;--on-field:#fbf3dd;--deep:#0a2f2c;--link:#7fd6c9;--tint:#1a2a26;
+--hill1:#12303a;--hill2:#0e2830;--brick:#8c3623;--brick2:#6b2818;--trim:#e8d9b8;--glass:#ffd566;--glass2:#f0b93a;--path:#3c4a46;--road:#1d2725;--car:#2a8fb0}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -20,7 +21,7 @@ h1{font-size:clamp(33px,4.4vw,50px)}
 h2{font-size:clamp(28px,3.6vw,40px)}
 p{margin:.7em 0;max-width:66ch}
 a{color:var(--link)}
-a:focus-visible,summary:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--link);outline-offset:3px}
 .band{padding:clamp(36px,6vw,80px) max(5vw,16px)}
 .in{max-width:1160px;margin:auto}
 .field{background:var(--field);color:var(--on-field)}
@@ -31,6 +32,9 @@ header{overflow:hidden}
 nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;padding:10px max(5vw,16px)}
 nav b{margin-right:auto;font-size:18px}
 nav a{padding:10px 0;font-weight:600}
+nav label{display:flex;gap:8px;align-items:center;padding:10px 0;font-weight:600;cursor:pointer}
+nav input{appearance:none;-webkit-appearance:none;width:38px;height:22px;margin:0;border:2px solid;border-radius:11px;cursor:pointer;background:radial-gradient(circle at 9px 50%,currentColor 6px,#0000 6.5px)}
+nav input:checked{background:radial-gradient(circle at 25px 50%,currentColor 6px,#0000 6.5px)}
 .hero{padding:clamp(16px,3vw,40px) max(5vw,16px) 0}
 .hero .in{display:grid;gap:24px 48px;align-items:end}
 .hero .say{position:relative}
@@ -66,7 +70,8 @@ code{font:600 16px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywh
 .url{display:block;background:var(--bg);color:var(--ink);padding:14px 16px;border-radius:8px;margin:8px 0;user-select:all;-webkit-user-select:all}
 footer{font-size:15px}
 footer p{max-width:80ch}
-@media(max-width:560px){nav b{flex:1 0 100%}}
+/* On a phone the switch sits beside the name, and the links have the next row. */
+@media(max-width:560px){nav b{order:-2;flex:1 0 calc(100% - 130px)}nav label{order:-1}}
 @media(min-width:700px){.cover{grid-template-columns:1fr 1fr}}
 @media(min-width:900px){
 .hero .in{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
@@ -80,7 +85,7 @@ footer p{max-width:80ch}
 </head>
 <body>
 <header class="field">
-<nav aria-label="On this page"><b>Lismore DA assistant</b><a href="#samples">Samples</a><a href="#covers">What it covers</a><a href="#connect">Connect</a></nav>
+<nav aria-label="On this page"><b>Lismore DA assistant</b><a href="#samples">Samples</a><a href="#covers">What it covers</a><a href="#connect">Connect</a><label><input type="checkbox" id="dark" autocomplete="off"> Dark</label></nav>
 <div class="hero"><div class="in">
 <div class="say">
 <h1>Opening a business in Lismore? Ask what Council will want.</h1>
