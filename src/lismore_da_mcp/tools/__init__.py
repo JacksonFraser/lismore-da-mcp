@@ -12,6 +12,7 @@ from lismore_da_mcp.tools import (  # noqa: F401
     heritage,
     parking,
     planning,
+    precedents,
     readiness,
     see,
     signage,

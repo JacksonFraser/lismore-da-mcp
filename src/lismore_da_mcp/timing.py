@@ -85,15 +85,22 @@ def assessment_period(is_designated: bool | None = None,
 _SINCE = "2024-07-01"
 
 
-def changes_of_use() -> dict:
-    """How long Council took over real changes of use, which is what most tenants lodge."""
-    days = days_to_decide_changes_of_use(_SINCE)
+def spread(days: list[int]) -> dict:
+    """The middle and the slow case of some waits. `days` is not empty."""
+    days = sorted(days)
     return {
         "DAs": len(days),
         "median_days": round(median(days)),
         # The day by which three in four had been decided, not a figure between two of them.
         "three_quarters_decided_within_days": days[math.ceil(len(days) * 0.75) - 1],
         "longest_days": days[-1],
+    }
+
+
+def changes_of_use() -> dict:
+    """How long Council took over real changes of use, which is what most tenants lodge."""
+    return {
+        **spread(days_to_decide_changes_of_use(_SINCE)),
         "window": f"Changes of use lodged since {long_date(_SINCE)} and decided, on the streets read for "
                   f"site_history, read {long_date(READ_ON)} on Council's public DA Tracker",
     }

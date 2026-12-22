@@ -102,7 +102,7 @@ business. One item per branch and pull request, as *How to work through this* sa
 | 8 | A5, then T7 | A one-page printable brief (done); Lot/DP lookup where an address fails |
 | 9 | U1, then U3 | Site history (done); what to settle before signing a lease, with the rent paid while waiting (done) |
 | 10 | R9 | The draft statement stops claiming things nobody checked, like a parking shortfall that "complies" |
-| 11 | U2 | What Council did with applications like mine. Needs far more notices read than the sixteen so far |
+| 11 | U2 | What Council did with applications like mine: outcomes, times and the decisions to read (done). The conditions need the notices read |
 
 Not on the list because they are not code: B2 (a planner's hour), and *The distribution track*.
 
@@ -1033,7 +1033,26 @@ form takes `lotNumber` and `planNumber` directly and every notice lists them.
 **Cost:** two days, most of it the snapshot and the lot/DP index. Depends on T8 (done) and pairs
 with T7.
 
-### U2 — `find_precedents`: what Council did with applications like mine · **HIGH**
+### U2 — `find_precedents`: what Council did with applications like mine · **HIGH** · part done 2026-12-22
+
+> **Landed:** `find_precedents` (`precedents.py`), and an *Others like it* line in the brief's lease section, which
+> also reaches a client whose copy of the tool list is too old to have the tool.
+>
+> - **It rests on U1's 807 records and no new reading.** Seventeen kinds of business have three or more applications:
+>   cafés and medical practices 21 each, beauty salons and gyms 17, hairdressers 12, offices 11, down to three. Below
+>   three it lists what there is and the nearest kinds, and sums up nothing.
+> - **Never a chance of approval.** Council approved 746 of the 807 and refused 11, so a rate says nothing about one
+>   proposal. What was refused or withdrawn is listed first, and matched more loosely than an approval.
+> - **A gym is mostly written up as a "recreation facility (indoor)"**, and so was one of the two refusals. That name
+>   counts here and not in `earlier_consent.py`, where a dance school's consent would be taken for a gym's.
+> - **A middle and a slow case need eight.** Three pubs took 42, 70 and 700 days, and "three in four within 700" is
+>   arithmetic, not advice. Fewer get their shortest and longest.
+>
+> **Not done: the conditions preview, the information requests and who was notified.** They are on each application's
+> page and in its notice. 218 decided changes of use and refusals are worth reading. The notices are typed text, they
+> go back to at least 2018, and those from 2025 have a heading over each condition. Read them in the tracker's own
+> page and keep only the headings, so that no name leaves the browser.
+
 
 **The evidence.** Across 15 business consents the conditions repeat almost word for word: a Flood
 Evacuation Plan (9 of 15), fire safety certification, health premises registration and "no skin
