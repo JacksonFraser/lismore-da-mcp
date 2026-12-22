@@ -145,6 +145,7 @@ Added 2026-08-01 for business applicants (see `PLAN.md`). Retrieved from lismore
 | `home-based-food-business.pdf` | Home-based food business fact sheet |
 | `food-businesses-at-temporary-events.pdf` | NSW Food Authority — food businesses at temporary events |
 | `food-standard-3-2-2a-guideline.pdf` | Food Standards Code Standard 3.2.2A guideline for businesses |
+| `nsw-licensed-venue-sound-rules-summary.txt` | **Added 2026-12-22.** Which development consent noise conditions still work at a licensed venue: decibel limits, music hours and limiter conditions have had no effect since 1 July 2024. **A summary of an NSW Government page, not its text** — read the page before relying on a detail |
 | `nsw-outdoor-dining-policy-2019.pdf` | NSW Outdoor Dining Policy 2019 — footpath/outdoor dining approvals |
 | `home-occupation-work-from-home.pdf` | Work-from-home / home occupation fact sheet |
 
