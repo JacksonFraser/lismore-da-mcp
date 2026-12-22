@@ -7,7 +7,7 @@ the largest part of it.
 
 import math
 
-from lismore_da_mcp.contributions import estimate_contribution
+from lismore_da_mcp.contributions import discount_policy, estimate_contribution
 from lismore_da_mcp.data.contributions import (
     DEVELOPMENT_TYPE_RATES,
     DSP_DOLLARS,
@@ -129,6 +129,7 @@ def estimate_total_cost(
     existing_counts: dict | None = None,
     involves_building_work: bool = True,
     is_dwelling: bool = False,
+    in_discount_area: bool | None = None,
 ) -> dict:
     """Everything Council will charge, with the parts named and the gaps stated.
 
@@ -171,6 +172,8 @@ def estimate_total_cost(
 
     known_total = lodgement["estimated_fee"] + it_charge
     included = ["da_lodgement_fee", "information_technology_service_charge"]
+    policy = None
+    contribution_counted = 0.0
 
     # Section 7.11 — usually the largest number on this page.
     if development_type:
@@ -182,6 +185,8 @@ def estimate_total_cost(
             existing_counts=existing_counts,
         )
         parts["section_7_11_contributions"] = contribution
+        policy = discount_policy(development_type, existing_use, counts, existing_counts,
+                                 in_discount_area)
         # A net of None is a refusal, not an absence: the allowance could not be
         # sized, and falling back to the gross with `or` would budget the whole
         # area as new — the opposite error to the $0 it replaced (ROADMAP.md T1).
@@ -189,7 +194,14 @@ def estimate_total_cost(
             payable = contribution["net_contribution"]
         else:
             payable = contribution.get("contribution")
-        if payable is None and "net_contribution" in contribution:
+        if policy and policy["applies"]:
+            included.append("section_7_11_contributions")
+            contribution["counted_as"] = 0.0
+            contribution["why_it_is_counted_as_nil"] = (
+                "Policy 11.3.3 exempts it — see contribution_discount_policy. The figures here "
+                "are what the plan would charge without the policy."
+            )
+        elif payable is None and "net_contribution" in contribution:
             allowance = contribution.get("existing_development_allowance", {})
             parts["section_7_11_contributions"]["not_added_to_total"] = (
                 "The previous use is the same use as the proposal and its size was not "
@@ -199,7 +211,8 @@ def estimate_total_cost(
             )
         elif payable and (catchment in payable or not any(payable.values())):
             # A net of nil in every catchment needs no catchment to be counted.
-            known_total += payable.get(catchment, 0.0)
+            contribution_counted = payable.get(catchment, 0.0)
+            known_total += contribution_counted
             included.append("section_7_11_contributions")
             # When the net is what set the total and the previous use's size was
             # assumed rather than stated, say so here, where the number is read.
@@ -236,6 +249,11 @@ def estimate_total_cost(
         "rates_are_in": f"{DSP_DOLLARS} dollars, indexed to Sydney CPI each 1 July since.",
         **SECTION_64_NOTES,
     }
+    if policy and policy["applies"]:
+        parts["section_64_water_and_wastewater"]["under_policy_11_3_3"] = (
+            "Council's own water and sewer charges are nil under the policy. Rous County "
+            "Council's bulk water charge is not covered by it and may still be payable."
+        )
 
     parts["integrated_development"] = {
         "amounts": dict(INTEGRATED_DEVELOPMENT_FEE),
@@ -273,8 +291,15 @@ def estimate_total_cost(
         ),
     }
 
+    policy_answer = {}
+    if policy:
+        policy_answer["contribution_discount_policy"] = policy
+        if policy["applies"] is None and contribution_counted:
+            policy["budget_at_least_if_it_applies"] = round(known_total - contribution_counted, 2)
+
     return {
         "budget_at_least": round(known_total, 2),
+        **policy_answer,
         "what_that_covers": included,
         "what_it_leaves_out": [key for key in parts if key not in included],
         "parts": parts,

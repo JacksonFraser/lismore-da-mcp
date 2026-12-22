@@ -92,6 +92,18 @@ from lismore_da_mcp.registry import tool
             'minimum': 0,
             'description': 'Optional, for a change of use. Beds or sites in the previous lawful use, if it differed.',
         },
+        # Never inferred: the area is two outlines on image maps, and it is not the
+        # DCP Chapter 7 parking CBD.
+        'in_discount_policy_area': {
+            'type': 'boolean',
+            'description': (
+                'Optional, for a change of use. Whether the site is inside the Lismore CBD or '
+                'South Lismore business precinct as drawn in Annexure A of Council Policy '
+                "11.3.3, which exempts a change of use from Council's Section 7.11 and Section "
+                '64 contributions. Leave it out unless Council has confirmed it — do not infer '
+                'it from the zone or the address.'
+            ),
+        },
         'involves_building_work': {
             'type': 'boolean',
             'description': (
@@ -146,6 +158,7 @@ def calculate_da_fees(arguments: dict):
         existing_counts=existing_counts,
         involves_building_work=arguments.get("involves_building_work", True),
         is_dwelling=arguments.get("is_dwelling", False),
+        in_discount_area=arguments.get("in_discount_policy_area"),
     )
     # Backward compatibility for public callers: the two keys a caller is most
     # likely to index on stay where they were, and the old lodgement-fee payload

@@ -305,6 +305,23 @@ DUTY_PLANNER_QUESTIONS = [
                      "the current charge per ET?",
     },
     {
+        "key": "contribution_discount_policy",
+        "question": "Is this site inside the area of Council Policy 11.3.3, and will the "
+                    "change of use be exempt from Section 7.11 and Section 64 contributions?",
+        "why_it_matters": "The policy exempts a change of use of an existing building in the "
+                          "Lismore CBD or South Lismore business precinct from both of Council's "
+                          "contributions, if the floor area grows by no more than 10% and no new "
+                          "Council water or sewer infrastructure is needed. On an 80m² office "
+                          "becoming a cafe that is about $12,310.",
+        "cost_if_unresolved": "Contributions budgeted, or paid, that were never owed.",
+        "why_we_cannot_answer_it": "The area is drawn on two maps in the policy's Annexure A, "
+                                   "which are images. The zone does not settle it, and it is not "
+                                   "the same line as the DCP's CBD parking map.",
+        "applies": "Any change of use of an existing building.",
+        "ask_it_as": "Is this address inside the Policy 11.3.3 area, is that version still "
+                     "current, and does my change of use qualify?",
+    },
+    {
         "key": "contribution_catchment",
         "question": "Which Section 7.11 contributions catchment is this site in?",
         "why_it_matters": "The rates differ by catchment, and for retail the rural rate is 20% "

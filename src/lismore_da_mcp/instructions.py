@@ -42,10 +42,9 @@ TYPICAL ORDER OF WORK
    flood_area if known, and is_change_of_use, which DCP 8.3 exempts from the
    commercial controls.
 4. What will it cost? calculate_da_fees — give it development_type and a floor
-   area, not just a cost. The lodgement fee is small; the Section 7.11
-   contribution is usually the large part. For a change of use pass
-   existing_use — only the increase over the previous use is charged, often
-   nil.
+   area, not just a cost. The Section 7.11 contribution is usually the large
+   part. For a change of use pass existing_use — only the increase is charged,
+   often nil, and Policy 11.3.3 may waive it in the CBD and South Lismore.
 5. What else, and how long? get_other_approvals and get_assessment_timeline.
    Consent is not permission to build, connect to the sewer, serve food or
    alcohol, or open — trade waste and food registration catch cafes, and the CC
