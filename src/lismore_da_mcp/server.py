@@ -62,6 +62,7 @@ from lismore_da_mcp.registry import (
     local_only_refusal,
     mcp_tools,
     oversized,
+    read_sent_as_text,
     registered,
     resolve_aliases,
     validate_arguments,
@@ -167,6 +168,7 @@ async def _dispatch(name: str, arguments: dict, outcome: list) -> list[types.Con
     argument_error = oversized(arguments)
     if not argument_error:
         arguments, argument_error = resolve_aliases(name, arguments)
+    arguments = read_sent_as_text(name, arguments)
     argument_error = argument_error or validate_arguments(name, arguments)
     if argument_error:
         outcome[0] = OUTCOME_INVALID_ARGUMENTS

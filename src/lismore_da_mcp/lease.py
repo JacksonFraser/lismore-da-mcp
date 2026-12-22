@@ -70,7 +70,7 @@ def _needs_a_da(p: Proposal) -> str:
     if consent:
         return (f"Council approved a {consent.use} here in {number(consent.da)}, on {long_date(consent.approved)}. "
                 "If that consent covers these premises and is still in force, you may not need another for the use. "
-                "Ask Council before you sign (it is the first question below), and do not take the landlord's word for it.")
+                "Ask Council before you sign (it is the first question in this brief), and do not take the landlord's word for it.")
     return ("Often yes for a new use. Some changes between similar uses are exempt or complying development, which "
             "needs no DA and so has no wait like the one below. Ask the Duty Planner before you sign.")
 
