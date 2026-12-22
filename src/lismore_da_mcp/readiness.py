@@ -748,7 +748,6 @@ def assess(p: Proposal, has_parking_shortfall: bool | None = None) -> dict:
 
     documents = document_gap(required, p.documents_prepared)
     findings = _permissibility(p) + _statutory(p, approval_names) + _site(p)
-    findings += _operation(p, checklist)
 
     # One finding carrying the list, rather than one finding per document. The
     # reasoning is identical for every entry, and repeating it fifteen times
@@ -769,6 +768,8 @@ def assess(p: Proposal, has_parking_shortfall: bool | None = None) -> dict:
                        "in documents_prepared — matching is conservative, so anything not "
                        "clearly recognised is reported as missing.",
         })
+
+    findings += _operation(p, checklist)
 
     # "confirm_before_lodging" is separated from "rejection_risk" deliberately.
     # Sections 25 and 39(1)(a) apply to every application, so emitting them as
