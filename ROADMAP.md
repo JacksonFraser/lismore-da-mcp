@@ -1861,25 +1861,6 @@ thousand tokens of the caller's context, most of it not about their question.
 topic to ask for. It changes what tools say, so it needs a scenario run read by a person, not only a
 diff. Not started for that reason.
 
-### R9 — The draft statement claims things nobody checked · **NEXT**
-
-**The evidence.** Read while planning U3. `see/draft.py` writes these whatever was found, in a document
-that goes to Council over the applicant's name:
-
-- "The site is located within the Lismore CBD", for every zone, a farm at Tregeagle included.
-- "The proposal is consistent with the relevant provisions of Lismore DCP" under a parking section that
-  has just found it several spaces short.
-- "No draft EPIs affect this application", "The proposal complies with the EP&A Regulation 2021" and
-  "Noise impacts will be limited to normal business operations", for a bar with live music too.
-
-**The fix.** Each statement rests on what an earlier section found, or is left to the applicant in
-brackets, as R8 did for permission. A test drafts a proposal with a shortfall, one outside the CBD and a
-venue, and fails on a claim its own sections do not support.
-
-**Cost:** half a day. Local server only, so nobody on the public one has been given this text.
-
----
-
 ### R8 — The SEE draft contradicted itself about permission · **DONE 2026-12-22**
 
 > **Found while moving it (R5), and kept separate because it changes the text.** A warehouse in R1 was
