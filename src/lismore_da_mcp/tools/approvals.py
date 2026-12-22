@@ -4,7 +4,7 @@ import json
 
 from mcp.types import TextContent
 
-from lismore_da_mcp.approvals import by_timing, describe, relevant
+from lismore_da_mcp.approvals import by_timing, conditions_to_expect, describe, relevant
 from lismore_da_mcp.data.approvals import APPROVALS, WHAT_THE_DA_DOES_NOT_COVER
 from lismore_da_mcp.data.contacts import CONTACT_INFO
 from lismore_da_mcp.registry import tool
@@ -20,6 +20,7 @@ from lismore_da_mcp.registry import tool
         'outdoor_dining': {'type': 'boolean', 'description': 'Optional. Whether tables or chairs will go on the footpath.'},
         'connected_to_sewer': {'type': 'boolean', 'description': 'Optional. Whether the premises is connected to reticulated sewer. If false, on-site sewage management applies and can be the constraint that decides whether the site supports the business.'},
         'works_in_road_reserve': {'type': 'boolean', 'description': 'Optional. Whether any work will happen in the road reserve — a vehicle crossing, footpath works, a hoarding or a skip during construction.'},
+        'flood_affected': {'type': 'boolean', 'description': 'Optional. Whether Council has confirmed the site is flood affected. Leave it out if you do not know — nothing here can rule flood out in this LGA.'},
     },
     required=['proposed_use'],
 )
@@ -50,6 +51,10 @@ def get_other_approvals(arguments: dict):
                     "nothing is missed by not answering. Answering narrows the list.",
             "questions": unresolved,
         }
+
+    expected = conditions_to_expect(arguments.get("flood_affected"))
+    if expected:
+        response["conditions_to_expect_in_the_consent"] = expected
 
     response["not_included_here"] = (
         "Signage — see get_signage_requirements, since most shopfront signage needs no "

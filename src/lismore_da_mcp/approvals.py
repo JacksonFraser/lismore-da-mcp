@@ -9,6 +9,7 @@ a confident wrong answer is the danger.
 """
 
 from lismore_da_mcp.data.approvals import APPROVALS, BY_ACTIVITY, SEQUENCE, TIMING
+from lismore_da_mcp.data.observed import OBSERVED_CONDITIONS, SOURCE
 
 # Words in a proposed use that imply food handling. Kept broad on purpose: a
 # business that turns out not to handle food loses nothing by reading the food
@@ -140,6 +141,34 @@ def relevant(proposed_use: str = "", building_work: bool | None = None,
 
     ordered = [key for key in SEQUENCE if key in selected]
     return ordered, unresolved
+
+
+def conditions_to_expect(flood_affected: bool | None = None) -> list[dict]:
+    """Conditions Council has put on business consents that no document requires.
+
+    Labelled as practice with the count behind it. The flood evacuation plan is
+    dropped only where the site is stated not to be flood affected: nothing here
+    can rule flood out in this LGA, so not knowing keeps it, worded as conditional.
+    """
+    if flood_affected is False:
+        return []
+    entry = OBSERVED_CONDITIONS["flood_evacuation_plan"]
+    where = ("The site is flood affected, so expect one" if flood_affected
+             else "Expect one if the site is on the floodplain — much of the LGA is flood "
+                  "affected, and the CBD was inundated in 2022")
+    return [{
+        "condition": entry["condition"],
+        "practice_not_rule": (
+            f"Council required one on {len(entry['seen_in'])} of the {entry['out_of']} business "
+            f"consents checked: {entry['kinds_of_business']}. {where}."
+        ),
+        "what_it_covers": entry["what_it_covers"],
+        "when_it_was_due": entry["when_it_was_due"],
+        "what_the_documents_say": entry["what_the_documents_say"],
+        "do_this": entry["do_this"],
+        "seen_in": entry["seen_in"],
+        "source": SOURCE,
+    }]
 
 
 def describe(key: str) -> dict:

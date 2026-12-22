@@ -280,11 +280,14 @@ DUTY_PLANNER_QUESTIONS = [
         "why_we_cannot_answer_it": "The NSW state Flood Planning Map holds no features at all "
                                    "for the Lismore LGA, so mapping can confirm flooding here "
                                    "but can never rule it out. Council holds the flood levels "
-                                   "and provides them on request.",
+                                   "and provides them on request — and commonly states the "
+                                   "site's level in the consent itself, so it is better asked "
+                                   "for before the design than read afterwards.",
         "applies": "Every proposal in this LGA. Much of it is flood affected and the CBD was "
                    "inundated in 2022.",
-        "ask_it_as": "What is the Flood Planning Level at this address, and what floor level "
-                     "will Council require for this use?",
+        "ask_it_as": "What is the Flood Planning Level at this address, what floor level will "
+                     "Council require for this use, and will the consent ask for a Flood "
+                     "Evacuation Plan?",
     },
     {
         "key": "section_64_charge",

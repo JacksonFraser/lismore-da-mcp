@@ -274,6 +274,11 @@ liquid trade waste are outside the chapter and every answer says so. Appendix C 
 a floor area that was given, and "Variable" never becomes a number. Checklist entries keep the
 short name "Waste management plan" before the dash, because `document_gap` matches on it.
 
+**`data/observed.py` is practice, never rule.** What Council has put on real consents that no
+document asks for (a Flood Evacuation Plan on 9 of 15), each with the DA numbers it was read off
+and the count behind it; `tests/test_observed.py` holds both to `tracker_cases.json`. Nothing that
+decides a number or a permissibility answer reads it, and it is always shown with its count.
+
 **Never add a figure you have not read in the source document**, and prefer recording an absence
 to a plausible guess. Invented figures look researched because they collide with a real number
 elsewhere in the source.

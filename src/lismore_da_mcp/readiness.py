@@ -32,7 +32,7 @@ legible at the scale printed.
 import re
 from dataclasses import dataclass, field
 
-from lismore_da_mcp.approvals import FOOD_WORDS
+from lismore_da_mcp.approvals import FOOD_WORDS, conditions_to_expect
 from lismore_da_mcp.approvals import relevant as relevant_approvals
 from lismore_da_mcp.data.approvals import APPROVALS
 from lismore_da_mcp.data.checklists import DA_CHECKLISTS, UNIVERSAL_DOCUMENTS
@@ -712,6 +712,27 @@ def open_questions(p: Proposal, has_parking_shortfall: bool | None = None) -> li
     return [q for q in DUTY_PLANNER_QUESTIONS if applies.get(q["key"])]
 
 
+def _expected_conditions(p: Proposal, checklist: str | None) -> list[dict]:
+    """What the consent is likely to ask for, from what Council has done before.
+
+    Business proposals only — the consents it was read off are all business ones.
+    Nothing here is outstanding before lodgement, so it has its own severity and
+    never moves the verdict.
+    """
+    if checklist in ("dwelling", "subdivision", "signage", "demolition"):
+        return []
+    return [{
+        "severity": "expect_in_the_consent",
+        "finding": f"Expect a condition requiring a {c['condition']}"
+                   + ("." if p.flood else ", if the site is on the floodplain."),
+        "why": f"{c['practice_not_rule']} {c['what_the_documents_say']}",
+        "covers": c["what_it_covers"],
+        "due": c["when_it_was_due"],
+        "source": f"{c['source']}: {', '.join(c['seen_in'])}",
+        "do_this": c["do_this"],
+    } for c in conditions_to_expect(p.flood)]
+
+
 def assess(p: Proposal, has_parking_shortfall: bool | None = None) -> dict:
     """Everything outstanding on this proposal, worst first."""
     checklist = checklist_key(p.development_type) or checklist_key(p.proposed_use)
@@ -724,7 +745,8 @@ def assess(p: Proposal, has_parking_shortfall: bool | None = None) -> dict:
     approval_names = [APPROVALS[k]["name"] for k in approval_keys]
 
     documents = document_gap(required, p.documents_prepared)
-    findings = _permissibility(p) + _statutory(p, approval_names) + _site(p)
+    findings = (_permissibility(p) + _statutory(p, approval_names) + _site(p)
+                + _expected_conditions(p, checklist))
 
     # One finding carrying the list, rather than one finding per document. The
     # reasoning is identical for every entry, and repeating it fifteen times
@@ -754,7 +776,7 @@ def assess(p: Proposal, has_parking_shortfall: bool | None = None) -> dict:
     # (PLAN.md 0.1). They are still statutory and still rejection grounds; they
     # are simply not evidence that this proposal has something wrong with it.
     order = {"stop": 0, "rejection_risk": 1, "incomplete": 2,
-             "confirm_before_lodging": 3, "address_in_the_see": 4}
+             "confirm_before_lodging": 3, "address_in_the_see": 4, "expect_in_the_consent": 5}
     findings.sort(key=lambda f: order.get(f["severity"], 9))
 
     blocking = [f for f in findings if f["severity"] == "stop"]
