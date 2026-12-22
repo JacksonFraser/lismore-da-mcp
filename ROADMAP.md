@@ -99,7 +99,7 @@ business. One item per branch and pull request, as *How to work through this* sa
 | 5 | T6 | A pylon sign is no longer headlined as "not a DA" when both real ones needed one |
 | 6 | T10, then T9 | A venue is told its documents have to agree, and what a licensed or live-music use is judged on |
 | 7 | T5 | The timeline shows how long real business DAs took |
-| 8 | T7, A5 | Lot/DP lookup where an address fails; a one-page printable brief |
+| 8 | A5, then T7 | A one-page printable brief (done); Lot/DP lookup where an address fails |
 | 9 | U1 – U3 | Site history, precedents and the lease-stage check. Each needs a fresh harvest of the tracker first |
 
 Not on the list because they are not code: B2 (a planner's hour), and *The distribution track*.
@@ -1208,7 +1208,22 @@ the two PII tools.
 
 **Cost:** an hour, plus the PII decision.
 
-### A5 — Make the brief a one-page printout
+### A5 — Make the brief a one-page printout · **DONE 2026-12-22**
+
+> **Landed** as `format: "pdf"`: `brief.py` decides what is on the page, `brief_page.py` draws it.
+> The page holds the proposal, the first five questions with what each costs unasked and room to
+> write the answer, the rest as a list, and the charges, known and unknown. All 19 business
+> applications in the tracker fixture print on one page at 9.5pt or more.
+>
+> - **The page is attached, not linked.** On the public server nothing is written; locally it goes to
+>   `documents/output/`. Whether a client shows an attached PDF to the person is the client's doing,
+>   so the answer says to fall back to the text.
+> - **Nothing typed is cut.** A use over 80 characters or an address over 120 is refused for the page.
+>   What the page leaves out is counted on it ("5 more in the full brief").
+> - Five questions gained an `on_paper` wording, because "last used as X" is an instruction to
+>   whoever is reading the screen, not something to print.
+
+**Original entry:**
 
 **The evidence.** People bring paper to the Duty Planner's counter, and the brief is the only
 output here that can reach a business owner without an AI client. It is plain text today, which is
