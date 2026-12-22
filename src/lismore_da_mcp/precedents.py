@@ -262,7 +262,10 @@ def _example(record: dict, each_condition: bool = False) -> dict:
     example = shown(record, "address")
     if not each_condition:
         # Thirty lists of conditions say less than the count of them does.
-        example.get("the_notice_of_determination", {}).pop("conditions", None)
+        notice = example.get("the_notice_of_determination", {})
+        notice.pop("conditions", None)
+        if not notice:
+            example.pop("the_notice_of_determination", None)
     took = days_to_decide(record)
     if took is not None:
         example["days_to_decide"] = took
