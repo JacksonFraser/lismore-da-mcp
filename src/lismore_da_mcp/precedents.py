@@ -10,7 +10,9 @@ is a forecast:
 * what was refused or did not reach a decision is listed first, and matched more loosely:
   leaving one out costs more than showing one that turns out to be different.
 
-It reads the tracker's one-line descriptions, not the notices.
+An application is found by the tracker's one-line description of it. What Council asked of
+it comes from its page and its Notice of Determination, for the ones that have been read, and
+is always given with how many that was: "on 9 of 11", never "Council requires".
 """
 
 import re
@@ -18,10 +20,12 @@ from dataclasses import dataclass
 
 from lismore_da_mcp.activities import also_called, kinds
 from lismore_da_mcp.data.activities import NEAR_KINDS
+from lismore_da_mcp.data.conditions import TOPICS
 from lismore_da_mcp.data.contacts import CONTACT_INFO
+from lismore_da_mcp.data.notices import HOURS, WHY_REFUSED
 from lismore_da_mcp.data.site_history import APPLICATIONS, READ_ON, SINCE
 from lismore_da_mcp.earlier_consent import approved_uses
-from lismore_da_mcp.site_history import days_to_decide, long_date, number, shown
+from lismore_da_mcp.site_history import days_to_decide, long_date, middle_wait_by_request, number, shown
 from lismore_da_mcp.timing import changes_of_use, spread
 
 ENOUGH = 3
@@ -64,6 +68,16 @@ class Group:
     def days(self) -> list[int]:
         return [d for d in map(days_to_decide, self.records) if d is not None]
 
+    @property
+    def notices(self) -> list[dict]:
+        """The approvals whose conditions have been read."""
+        return [r for r in self.approved if r.get("notice", {}).get("conditions")]
+
+    def conditions(self) -> list[tuple[str, int]]:
+        """Each kind of condition and how many of the notices had it, the most common first."""
+        counts = {key: sum(key in r["notice"]["conditions"] for r in self.notices) for key in TOPICS}
+        return sorted(((key, n) for key, n in counts.items() if n), key=lambda found: -found[1])
+
 
 def _kinds_of(record: dict) -> set[str]:
     what = record["what"]
@@ -82,6 +96,10 @@ for _record in APPLICATIONS.values():
 
 def group(kind: str) -> Group:
     return Group(kind, sorted(_OF_KIND.get(kind, []), key=lambda r: r["lodged"] or "", reverse=True))
+
+
+def every_group() -> list[Group]:
+    return [group(kind) for kind in sorted(_OF_KIND)]
 
 
 def groups(proposed_use: str) -> list[Group]:
@@ -137,6 +155,65 @@ def find(proposed_use: str, street: str = "") -> dict:
     return answer
 
 
+def expect(found: Group) -> tuple[list[tuple[str, int]], list[tuple[str, int]]]:
+    """The conditions on most of the notices read, and the ones on at least a quarter of them.
+
+    Both empty where fewer than three have been read.
+    """
+    read = len(found.notices)
+    if read < ENOUGH:
+        return [], []
+    counted = found.conditions()
+    return ([(key, n) for key, n in counted if n * 2 > read],
+            [(key, n) for key, n in counted if n * 4 >= read >= n * 2])
+
+
+# Said of every approval that involves building, so they tell nobody about their own business.
+_ON_ANY = ("construction_certificate", "occupation_certificate")
+
+
+def conditions_in_a_line(found: Group, leave_out: tuple[str, ...] = (), most: int = 6) -> str:
+    """The kinds of condition on most of the notices read, with the count. Empty where too few were."""
+    usual = [(key, n) for key, n in expect(found)[0] if key not in (*_ON_ANY, *leave_out)][:most]
+    if not usual:
+        return ""
+    said = ", ".join(f"{TOPICS[key]['name'][0].lower()}{TOPICS[key]['name'][1:]} ({n})" for key, n in usual)
+    return f"{said}, out of {len(found.notices)} notices read"
+
+
+def _what_council_asked(found: Group) -> dict:
+    """What came with the approvals: the conditions, the hours, and what happened on the way."""
+    read = found.notices
+    if len(read) < ENOUGH:
+        return {"notices_read": f"{len(read)} of {len(found.approved)} approvals. That is too few to say what "
+                                "to expect, so the conditions on each are with it above."}
+    most, some = expect(found)
+    years = sorted(r["decided"][:4] for r in read if r["decided"])
+    asked: dict = {
+        "notices_read": f"{len(read)} of {len(found.approved)} approvals, decided from {years[0]} to {years[-1]}.",
+        "on_most_of_them": [{"condition": TOPICS[key]["name"], "on": f"{n} of {len(read)}", "do": TOPICS[key]["do"]}
+                            for key, n in most],
+    }
+    if some:
+        asked["on_some"] = [f"{TOPICS[key]['name']} ({n} of {len(read)})" for key, n in some]
+    hours = [f"{number(r['da'])}, {r['address']}: {HOURS[r['da']]}" for r in read if r["da"] in HOURS]
+    if hours:
+        asked["hours_approved"] = hours[:EXAMPLES]
+    asked["read_it_as"] = ("What Council has done, not a rule. The building and the site decide a good deal of it. "
+                           "Flood, noise and sign conditions are more common on newer notices than on old ones.")
+    return asked
+
+
+def _on_the_way(found: Group) -> str:
+    """How often Council asked for more, or told the neighbours, on the ones whose page was read."""
+    read = [r for r in found.records if "asked_for_more" in r]
+    if len(read) < ENOUGH:
+        return ""
+    asked, told = (sum(r[key] for r in read) for key in ("asked_for_more", "neighbours_told"))
+    return (f"Council asked for more information on {asked or 'none'} of the {len(read)} looked at, and told the "
+            f"neighbours about {told or 'none'}.")
+
+
 def _told(found: Group, street: str) -> dict:
     told: dict = {"kind": found.name}
     stopped = [*found.refused, *found.undecided]
@@ -144,7 +221,7 @@ def _told(found: Group, street: str) -> dict:
         n = len(found.records)
         told["in_short"] = (f"{'None' if not n else 'Only ' + str(n)} found, which is too few to say what Council "
                             "usually does.")
-        told["applications"] = [_example(r) for r in found.records]
+        told["applications"] = [_example(r, each_condition=True) for r in found.records]
         alike = near(found.kind)
         if alike:
             told["not_the_same_but_close"] = [
@@ -155,27 +232,37 @@ def _told(found: Group, street: str) -> dict:
     told["in_short"] = in_a_line(found)
     if stopped:
         told["look_at_first"] = [_example(r) for r in stopped]
-        told["why_first"] = ("These did not end in an approval, and the record does not say why. The reasons for a "
-                             "refusal are in its notice. Ask the Duty Planner about the others.")
+        told["why_first"] = _why_first(stopped)
     if len(found.days) >= ENOUGH_FOR_A_SPREAD:
         told["how_long_they_took"] = spread(found.days)
     approved = sorted(found.approved, key=lambda r: not _on(street, r)) if street else found.approved
-    told["latest_approved"] = [_example(r) for r in approved[:EXAMPLES]]
+    told["latest_approved"] = [_example(r, each_condition=len(found.notices) < ENOUGH) for r in approved[:EXAMPLES]]
     if len(approved) > EXAMPLES:
         told["the_rest"] = [number(r["da"]) for r in approved[EXAMPLES:]]
-    read = [r for r in found.records if r.get("notice")]
-    told["notices_read"] = (f"{len(read)} of {len(found.records)}. " + (
-        "The hours and charges on those are shown above, where they are among the latest. " if read else "")
-        + "Nothing is said here about the conditions on the others.")
+    told["what_council_asked_of_them"] = _what_council_asked(found)
+    on_the_way = _on_the_way(found)
+    if on_the_way:
+        told["while_it_decided"] = on_the_way
     return told
+
+
+def _why_first(stopped: list[dict]) -> str:
+    known = any(r["da"] in WHY_REFUSED for r in stopped)
+    return ("These did not end in an approval. " + (
+        "Where Council's reasons are given, deal with each of them in your own application. " if known else "")
+        + ("For the rest, ask" if known else "Council's reasons are not in this record, so ask") + " the Duty Planner "
+        "what the problem was.")
 
 
 def _on(street: str, record: dict) -> bool:
     return bool(re.search(rf"\b{re.escape(street.strip())}\b", record["address"], re.I))
 
 
-def _example(record: dict) -> dict:
+def _example(record: dict, each_condition: bool = False) -> dict:
     example = shown(record, "address")
+    if not each_condition:
+        # Thirty lists of conditions say less than the count of them does.
+        example.get("the_notice_of_determination", {}).pop("conditions", None)
     took = days_to_decide(record)
     if took is not None:
         example["days_to_decide"] = took
@@ -198,6 +285,7 @@ def _how_to_use_it() -> list[str]:
     outcomes = [r["outcome"] for r in APPLICATIONS.values()]
     approved = sum(o.startswith("approved") for o in outcomes)
     recent = changes_of_use()
+    asked, not_asked, looked_at = middle_wait_by_request()
     return [
         f"Do not give this as a chance of approval. Council approved {approved} of all {len(outcomes)} business "
         f"applications here and refused {outcomes.count('refused')}, so most kinds look the same, and each is "
@@ -207,6 +295,9 @@ def _how_to_use_it() -> list[str]:
         f"Many of these are years old. For planning a wait, all {recent['DAs']} changes of use since July 2024 are a "
         f"better guide: the middle one took {recent['median_days']} days and three in four were decided within "
         f"{recent['three_quarters_decided_within_days']}.",
+        f"Lodge everything the first time. Across all kinds, the middle application Council asked for more on took "
+        f"{asked} days, and the middle one it did not took {not_asked} ({looked_at} decisions). Harder ones are asked "
+        "about more, so not all of that is the asking.",
         "It covers new uses on the CBD streets, the commercial strips and the industrial estates since "
         f"{SINCE[:4]}, as the tracker showed them on {long_date(READ_ON)}. It is sorted by Council's one-line "
         "descriptions, so it misses some.",

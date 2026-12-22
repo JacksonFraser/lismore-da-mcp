@@ -429,7 +429,8 @@ def prepare_prelodgement_brief(arguments: dict):
             lines.append(_wrap(finding["do_this"], "     "))
         elif finding["severity"] == "expect_in_the_consent":
             lines.append(_bullet(finding["finding"]))
-            lines.append(_wrap(f"Ask the Duty Planner to confirm it. {finding['due']}", "     "))
+            lines.append(_wrap(f"Ask the Duty Planner to confirm it. {finding['due']}" if "due" in finding
+                               else finding["do_this"], "     "))
     for missing in result["documents"]["missing"][:12]:
         lines.append(_bullet(f"Not yet ready: {missing}"))
     lines.append("")

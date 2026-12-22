@@ -102,7 +102,7 @@ business. One item per branch and pull request, as *How to work through this* sa
 | 8 | A5, then T7 | A one-page printable brief (done); Lot/DP lookup where an address fails |
 | 9 | U1, then U3 | Site history (done); what to settle before signing a lease, with the rent paid while waiting (done) |
 | 10 | R9 | The draft statement stops claiming things nobody checked, like a parking shortfall that "complies" |
-| 11 | U2 | What Council did with applications like mine: outcomes, times and the decisions to read (done). The conditions need the notices read |
+| 11 | U2 | What Council did with applications like mine: outcomes, times and the decisions to read (done), and the conditions it set (done) |
 
 Not on the list because they are not code: B2 (a planner's hour), and *The distribution track*.
 
@@ -1005,7 +1005,7 @@ T8 before T5, which depends on it.
 >   trying the brief on a phone, where Claude's own version thought of it and ours did not. Asked at 126 of
 >   the 407 addresses, for one kind of business or another.
 > - **Not done: condition headings and hours from every notice.** Sixteen notices have been read (T8), and
->   their charges and hours are shown. The rest need each PDF opened, which is U2's work.
+>   their charges and hours are shown. The rest were read for U2.
 > - The harvest was read in a browser, because the tracker turns scripts away without one.
 >   `build_site_history.py harvest` does the same through Playwright and has not been run yet.
 
@@ -1033,7 +1033,7 @@ form takes `lotNumber` and `planNumber` directly and every notice lists them.
 **Cost:** two days, most of it the snapshot and the lot/DP index. Depends on T8 (done) and pairs
 with T7.
 
-### U2 — `find_precedents`: what Council did with applications like mine · **HIGH** · part done 2026-12-22
+### U2 — `find_precedents`: what Council did with applications like mine · **DONE 2026-12-22**
 
 > **Landed:** `find_precedents` (`precedents.py`), and an *Others like it* line in the brief's lease section, which
 > also reaches a client whose copy of the tool list is too old to have the tool.
@@ -1048,11 +1048,23 @@ with T7.
 > - **A middle and a slow case need eight.** Three pubs took 42, 70 and 700 days, and "three in four within 700" is
 >   arithmetic, not advice. Fewer get their shortest and longest.
 >
-> **Not done: the conditions preview, the information requests and who was notified.** They are on each
-> application's page and in its notice. 218 decided changes of use and refusals are worth reading, and 11 of them
-> have been. The notices are typed text, they go back to at least 2018, and those from 2025 have a heading over
-> each condition. Read them in the tracker's own page and keep only the headings, so that no name leaves the
-> browser.
+> **Then the conditions, from the notices themselves.** All 218 decided changes of use and refusals were opened on
+> the tracker. 178 approvals gave their conditions and six refusals their reasons. 21 notices are scans with no text in
+> them, or could not be split into conditions, and 13 pages had no notice. DA 2026/24, the refused bar, is one of the 13.
+>
+> - **What is kept is which kinds of condition each had**, sorted under `data/conditions.py`, and never a word of the
+>   notice. The approved plans condition is skipped, because it names people. The hours, the number of people allowed and
+>   the reasons for a refusal were written out by hand in `data/notices.py`.
+> - **It agrees with Phase T.** Eleven of the notices had been read in September by other code: flood plan, hours,
+>   Section 7.11, Section 64 and information requests match on every one, and `tests/test_conditions.py` holds them to it.
+> - **"On 17 of 18", never "Council requires".** Fifteen kinds have the three notices it takes to say anything. Bars have
+>   two, so each is shown whole instead: 50 people, no amplified music, live music off at 10pm.
+> - **Being asked for more goes with a longer wait**: the middle one took 93 days, against 50 for one that was not. The
+>   harder ones are asked more, so it is not said to be the cause.
+> - **The refused gym at 256A Keen Street lacked a contamination report, and the one in Wilson Street never answered
+>   Council's letters.** Both are in the answer for a gym.
+> - `build_site_history.py notices` reads the ones decided since, through Playwright. The tracker was read in a browser
+>   this time, so that command has been tested on a made-up notice and not on the tracker.
 
 
 **The evidence.** Across 15 business consents the conditions repeat almost word for word: a Flood

@@ -51,6 +51,7 @@ class TestWhereItStaysOut:
         ("bar", "98 Woodlark Street, Lismore", "a cafe was approved later in the same shops"),
         ("hairdresser", "2/38 Carrington Street, Lismore", "changed from a hair salon"),
         ("cafe", "59 Bridge Street, North Lismore", "for two years only"),
+        ("takeaway", "Unit 5, 164 Molesworth Street, Lismore", "for twelve months, which only the notice says"),
         ("gym", "33 Holland Street, Goonellabah", "surrendered"),
         ("child care centre", "13 Rous Road, Goonellabah", "surrendered"),
         ("cafe", "Shop 5, 126 Molesworth Street, Lismore", "the cafe is shop 1"),
