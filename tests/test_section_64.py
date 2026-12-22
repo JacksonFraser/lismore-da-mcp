@@ -24,15 +24,17 @@ CASES = json.loads((ROOT / "tests/fixtures/tracker_cases.json").read_text())
 CASES = CASES.get("cases", CASES)
 COUNCIL = {f"DA {key.rsplit('/', 1)[0]}": case["council"]
            for key, case in CASES.items() if isinstance(case, dict) and case.get("council")}
+# A sign on its own has no proposed use, and is not counted.
+BUSINESS_NOTICES = [case for case in CASES.values()
+                    if isinstance(case, dict) and (case.get("council") or {}).get("notice")
+                    and (case.get("inputs") or {}).get("proposed_use")]
 SEEN = {entry["da"]: entry for entry in SECTION_64_SEEN["charged"]}
 
 
 class TestAgainstTheNotices:
     def test_every_consent_that_carried_the_charge_is_listed(self):
         assert set(SEEN) == {da for da, c in COUNCIL.items() if c.get("s64_total")}
-        assert SECTION_64_SEEN["out_of"] == sum(
-            1 for c in COUNCIL.values()
-            if c.get("notice") and "Consent" in c["determination"])
+        assert SECTION_64_SEEN["out_of"] == len(BUSINESS_NOTICES)
 
     @pytest.mark.parametrize("da", SEEN)
     def test_the_ets_and_charge_are_the_notices(self, da):
