@@ -804,7 +804,19 @@ condition in its label; `get_signage_requirements` puts it in a sub-field.
 server does not check** — otherwise a DA", and illuminated signs and unknown heritage status say a
 DA is the common route. No SEPP encoding. **Cost:** an hour.
 
-### T7 — Accept Lot/DP where the address will not resolve · **MED**
+### T7 — Accept Lot/DP where the address will not resolve · **DONE 2026-12-22**
+
+> **Landed** as `lot_dp` on `lookup_zone_by_address`, `lookup_site_constraints`, `check_da_readiness`
+> and `prepare_prelodgement_brief` (`parcels.py`). A lot typed as the address is read as one, and an
+> address that does not resolve now says to send the lot. Verified live: the lot 133 Keen Street is on,
+> which does not resolve by address, answers E2.
+>
+> - **A point inside the lot, not the centroid**, which on an L-shaped lot can be the neighbour's.
+> - The Lismore town plan (DP 758615) repeats lot numbers in each section, so a missing section is
+>   asked for. A strata plan is one outline with no units, so a unit is answered for its building.
+> - Query on `plannumber` and `lotnumber`. `planlabel` has no index there and took most of a minute.
+
+**Original entry:**
 
 **The evidence.** 5 of 21 real addresses returned no match. Council records a different street
 number from the state's address point — the small bar lodged as 135 Keen Street and was tracked as

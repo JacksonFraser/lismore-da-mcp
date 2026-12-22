@@ -193,8 +193,8 @@ prefer them over the prose in Part 2.
 `_score_lines()` scores lines by distinct query tokens; PDFs are addressed by page, `.txt` by line.
 The FTS5 index (`index.py`) only narrows which segments are scored, so results equal a full scan.
 
-**`addresses.py` is the only code that touches the network** (NSW Spatial Services geocoder and
-ePlanning map layers). Nothing in it raises: every failure returns `error` plus a `fallback`.
+**`addresses._get_json` is the only way out to the network** (NSW Spatial Services geocoder and
+ePlanning map layers; `parcels.py` uses it to find a site by lot and plan). Nothing in it raises: every failure returns `error` plus a `fallback`.
 `LISMORE_ADDRESS_LOOKUP=off` disables it. **The geocoder's answer is verified, not trusted** — it
 matches loosely and silently (`99999 Keen Street` → `387 Keen Street`), so `_verify_match()`
 re-checks number, road and suburb. Lookups are point queries. Tests never hit the network

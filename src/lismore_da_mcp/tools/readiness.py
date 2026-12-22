@@ -14,6 +14,8 @@ from lismore_da_mcp import brief, brief_page, config
 from lismore_da_mcp.data.contacts import CONTACT_INFO
 from lismore_da_mcp.data.parking import PARKING_RATES
 from lismore_da_mcp.data.readiness import HOW_TO_USE_THE_SESSION, REJECTION_WINDOW, STATUTORY_CONTENT
+from lismore_da_mcp.parcels import lookup_zone as zone_of_lot
+from lismore_da_mcp.parcels import lot_given
 from lismore_da_mcp.parking import (
     cbd_location,
     cbd_spaces,
@@ -31,6 +33,7 @@ from lismore_da_mcp.registry import tool
 PROPOSAL_ARGUMENTS = {
     'proposed_use': {'type': 'string', 'description': "The use that will operate on the land — 'cafe', 'restaurant or cafe', 'office premises', 'hairdresser', 'warehouse'. NOT the work: 'fitout' and 'change of use' describe what you are doing and cannot be checked for permissibility. Put those in development_type."},
     'property_address': {'type': 'string', 'description': "Optional but worth supplying. The site address, used to derive the zone and to read the heritage and bushfire mapping. Without it, permissibility and the site constraints are not checked at all."},
+    'lot_dp': {'type': 'string', 'description': "Optional. The lot and plan number, e.g. 'Lot 1 DP 11350'. Used to find the site instead of the address when both are given, so send it when the address does not resolve. It is on the rates notice, the lease or the Section 10.7 certificate."},
     'zone_code': {'type': 'string', 'description': "Optional. The LEP zone, if already known — 'E2', 'MU1', 'RU5'. Derived from the address if not supplied. Never guess it."},
     'development_type': {'type': 'string', 'description': "Optional. What you are doing, in plain words: 'change of use', 'fitout', 'new tenancy', 'commercial', 'industrial', 'signage', 'demolition', 'subdivision', 'dwelling'. Selects the document checklist."},
     'existing_use': {'type': 'string', 'description': "Optional. The existing or most recent approved use of the premises. It drives the Section 7.11 allowance and the contamination question, and it belongs in the description of development."},
@@ -59,33 +62,35 @@ def _proposal(arguments: dict) -> tuple[Proposal, dict]:
     """
     how: dict = {}
     address = (arguments.get("property_address") or "").strip()
+    lot = lot_given(arguments.get("lot_dp"), address)
     zone = (arguments.get("zone_code") or "").strip().upper()
 
-    if not zone and address:
+    if not zone and (address or lot):
         try:
             from lismore_da_mcp.addresses import lookup_zone
 
-            found = lookup_zone(address)
+            found = zone_of_lot(lot) if lot else lookup_zone(address)
         except Exception as exc:                                   # noqa: BLE001
             found = {"error": str(exc)}
         if found.get("zone_code"):
             zone = found["zone_code"]
             how["zone"] = (f"Read from the NSW Land Zoning Map for "
-                           f"{found.get('matched_address', address)}. Check that is the right "
+                           f"{found.get('matched_address', lot or address)}. Check that is the right "
                            "property — a zone for the wrong address is worse than no zone.")
         else:
-            how["zone"] = (f"Could not be derived from the address ({found.get('error', 'no '
-                           'result')}). Read it off the NSW Planning Portal and pass zone_code.")
+            how["zone"] = (f"Could not be derived from the {'lot' if lot else 'address'} "
+                           f"({found.get('error', 'no result')}). Read it off the NSW Planning "
+                           "Portal and pass zone_code.")
     elif zone:
         how["zone"] = "Supplied by the caller."
 
-    flood, heritage, bushfire, note = site_constraints(address)
+    flood, heritage, bushfire, note = site_constraints(address, lot_dp=lot)
     how["constraints"] = note
 
     proposal = Proposal(
         proposed_use=(arguments.get("proposed_use") or "").strip(),
         development_type=(arguments.get("development_type") or "").strip(),
-        property_address=address,
+        property_address=address or lot,
         zone_code=zone,
         existing_use=(arguments.get("existing_use") or "").strip(),
         floor_area_sqm=arguments.get("floor_area_sqm") or None,
