@@ -96,8 +96,11 @@ set, the audit asserts the absence too; where a table has internal arithmetic, r
 | Facts | `data/` | Hand-transcribed source content: zones, parking, contributions, fees, definitions, standards, referrals, flood, heritage, heritage items, commercial, waste, nimbin, signage, timing, readiness, interpretations, … |
 | Domain logic | `fees.py`, `contributions.py`, `parking.py`, `signage.py`, `approvals.py`, `timing.py`, `readiness.py`, `flood.py`, `standards.py`, `heritage.py`, `commercial.py`, `waste.py`, `villages.py`, `interpretations.py`, `activities.py`, `landuse.py`, `addresses.py`, `search.py`, `index.py`, `vocabulary.py` | Computation over the facts. |
 | Tools | `tools/` | One module per domain. Handlers format; they do not compute. |
-| SEE form | `see/` | `fields`, `layout`, `fill`, `generate`, `parsers` for the Council PDF. |
+| SEE | `see/` | `draft` for the written SEE; `fields`, `layout`, `fill`, `generate`, `parsers` for the Council PDF. |
 | Plumbing | `registry.py`, `app.py`, `transport.py`, `observability.py`, `config.py` | Registration, the `Server` object, stdio/HTTP, logging, paths. |
+
+**Imports only go down that table**, and `tests/test_layers.py` fails on one that does not, including
+one inside a function.
 
 **Keep handlers thin.** If a handler computes rather than formats, move the computation one layer
 down where it can be tested and reused — e.g. every parking figure comes from
