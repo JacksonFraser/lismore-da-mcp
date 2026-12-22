@@ -140,7 +140,7 @@ def list_signage_types(arguments: dict):
         "by_approval_pathway": {
             "exempt — no application needed if it meets the SEPP criteria":
                 grouped.get("exempt", []),
-            "complying — a CDC rather than a DA": grouped.get("complying", []),
+            "complying — a CDC if it meets the SEPP criteria, otherwise a DA": grouped.get("complying", []),
             "consent — a DA, assessed on merit": grouped.get("consent", []),
             "generally not permissible — read the entry": grouped.get("restricted", []),
         },

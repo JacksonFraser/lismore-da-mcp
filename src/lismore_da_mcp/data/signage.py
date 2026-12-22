@@ -55,10 +55,15 @@ PATHWAYS = {
                    "applies.",
     },
     "complying": {
-        "label": "Complying Development — a CDC, not a DA",
+        # The condition is in the headline because both pylons read off Council's
+        # record went by DA (ROADMAP.md T6). The criteria are the SEPP's and are
+        # deliberately not carried here.
+        "label": "Complying Development (a CDC) if it meets the SEPP's criteria, which are not "
+                 "checked here — otherwise a DA",
         "meaning": "Certified against fixed standards by Council or a private certifier, which "
                    "is faster and cheaper than a DA. A sign that does not meet the SEPP's "
-                   "criteria needs a DA lodged with Council instead.",
+                   "criteria needs a DA lodged with Council instead. Ask a certifier or the Duty "
+                   "Planner which one yours is before ordering it.",
     },
     "consent": {
         "label": "Development consent — a DA",
@@ -290,6 +295,10 @@ SIGNAGE = {
         "pathway": "complying",
         "max_height_m": 7.5,
         "source": f"{CHAPTER}, pp4, 10",
+        "note": "Budget for a DA. Both freestanding pylons read on Council's public DA Tracker, "
+                "one 5m and one 6m and both illuminated, went by DA (DA 2024/313, DA 2024/272), "
+                "and each was approved in under five weeks. Two signs are what Council did, not "
+                "a rule.",
     },
 
     # --- these need a DA, and two of them the chapter openly discourages ----
