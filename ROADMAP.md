@@ -618,7 +618,18 @@ consent will state your FPL; ask for it now"* to the flood question in `DUTY_PLA
 **Cost:** half a day. Resist predicting approval from these (see *Deliberately not doing*) —
 they are conditions on consents that were granted.
 
-### T5 — Say what turnaround actually looks like · **MED**
+### T5 — Say what turnaround actually looks like · **DONE 2026-12-22**
+
+> **Landed** as `OBSERVED_TURNAROUND`, beside the statutory period: the September snapshot below,
+> dated, with three examples and no predicted date. One addition from the 18 cases read in full:
+> the nine Council asked for more information took a median of 102 days, the other nine 43. It is
+> labelled as too few to be a cause.
+>
+> **Left open: nothing refreshes it.** The 33 rows behind the median were not kept, only the
+> figures, so a test can check the 18 cases and not the 33. Have `harvest` print n, median and 75th
+> percentile, and keep the DA numbers and dates.
+
+**Original entry:**
 
 **The evidence.** `get_assessment_timeline` gives the 40-day deemed-refusal period and then says
 current turnaround is "not in any document". The tracker has it. For 33 business DAs lodged since

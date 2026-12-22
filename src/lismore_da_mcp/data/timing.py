@@ -102,8 +102,38 @@ WHAT_THE_PERIOD_ACTUALLY_IS = {
              "Most applicants do not, because appealing is slower and dearer than waiting.",
     "why_it_matters": "Plan the fitout around what Council's assessment actually takes, not "
                       "around 40 days. Ask the Duty Planner what current turnaround looks like "
-                      "for the kind of DA you are lodging — it is a fair question and the "
-                      "answer is not in any document.",
+                      "for the kind of DA you are lodging — it is a fair question, and no "
+                      "document Council publishes answers it.",
+}
+
+# What Council's record showed, against what the regulation says. A snapshot with
+# its date on it: it is not refreshed by anything automatic, and it is a spread,
+# never a prediction. Refresh from `validate_against_tracker.py harvest`.
+OBSERVED_TURNAROUND = {
+    "business_DAs": 33,
+    "median_days": 62,
+    "three_quarters_decided_within_days": 101,
+    "over_40_days": 25,
+    "measured": "Lodged to determined, in calendar days, including any time Council was waiting "
+                "for information from the applicant.",
+    "window": "Business DAs lodged since 1 July 2024, read 27 September 2026 on Council's public "
+              "DA Tracker",
+    "examples": [
+        {"da": "DA 2026/15", "use": "shop to barber", "days": 132},
+        {"da": "DA 2024/291", "use": "shop to beauty salon", "days": 154},
+        {"da": "DA 2024/153", "use": "dwelling to medical centre", "days": 237},
+    ],
+    "what_the_slow_ones_shared": {
+        "asked_for_more_information": {"DAs": 9, "median_days": 102},
+        "not_asked": {"DAs": 9, "median_days": 43},
+        "note": "Of the 18 read in full. Being asked for more information went with more than "
+                "twice the wait, and a complete application is the part you control. Eighteen "
+                "is too few to call it a cause: harder proposals are also asked for more.",
+    },
+    "how_to_use_it": "Budget rent for the slow case, not the middle one: a quarter of these took "
+                     "longer than 101 days, and small shopfront changes were among the slow ones. "
+                     "It says nothing about how long yours will take. Ask the Duty Planner what "
+                     "it looks like now.",
 }
 
 # s92. The start is not when you press submit.

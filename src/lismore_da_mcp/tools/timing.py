@@ -4,13 +4,14 @@ import json
 
 from mcp.types import TextContent
 
+from lismore_da_mcp.data.timing import OBSERVED_TURNAROUND
 from lismore_da_mcp.registry import tool
 from lismore_da_mcp.timing import assessment_period, information_request, levers, the_clock
 
 
 @tool(
     name='get_assessment_timeline',
-    description="How long a DA takes and what stops the clock, from the EP&A Regulation 2021. The 40-day period is a deemed-refusal threshold, not a delivery date: it is when the applicant gains a right to appeal, not when Council must decide. Covers when the clock starts (lodgement, not submission), what stops it (a request for information, but only if made within 25 days), and what undoes it entirely (rejection, which means the DA is taken never to have been made). Use this before a business commits to a fitout or opening date.",
+    description="How long a DA takes and what stops the clock, from the EP&A Regulation 2021. The 40-day period is a deemed-refusal threshold, not a delivery date: it is when the applicant gains a right to appeal, not when Council must decide. Also gives how long real Lismore business DAs took. Covers when the clock starts (lodgement, not submission), what stops it (a request for information, but only if made within 25 days), and what undoes it entirely (rejection, which means the DA is taken never to have been made). Use this before a business commits to a fitout or opening date.",
     properties={
         'is_designated': {'type': 'boolean', 'description': 'Optional. Whether the development is designated development (EP&A Regulation Schedule 3 — large-scale or high-impact uses). Makes the period 60 days.'},
         'is_integrated': {'type': 'boolean', 'description': 'Optional. Whether the development is integrated development, meaning it also needs an approval from another agency under one of the Acts listed in EP&A Act section 4.46. Makes the period 60 days. check_referrals indicates whether a proposal is likely to trigger this.'},
@@ -34,6 +35,7 @@ def get_assessment_timeline(arguments: dict):
         # afterwards is how "40 days" became a delivery date in the first place.
         "read_this_first": period.pop("what_this_period_actually_is")["plain"],
         **period,
+        "how_long_business_das_have_taken": OBSERVED_TURNAROUND,
         "the_clock": the_clock(),
         "if_council_asks_for_more_information": information_request(),
         "what_you_control": levers(),
@@ -47,9 +49,11 @@ def get_assessment_timeline(arguments: dict):
         "number a business would most like to have and the one least safe to give."
     )
     response["what_to_tell_a_landlord_or_a_builder"] = (
-        "Do not commit to an opening date off the statutory period. Ask Council's Duty Planner "
-        "what current turnaround looks like for the kind of DA you are lodging — it is a fair "
-        "question, the answer is not in any document, and it is free. Then add the approvals "
+        "Do not commit to an opening date off the statutory period. Of the "
+        f"{OBSERVED_TURNAROUND['business_DAs']} business DAs read on Council's tracker, the "
+        f"middle one took {OBSERVED_TURNAROUND['median_days']} days and a quarter took more than "
+        f"{OBSERVED_TURNAROUND['three_quarters_decided_within_days']}. Ask Council's Duty "
+        "Planner what it looks like now for the kind of DA you are lodging — it is free. Then add the approvals "
         "that come after the consent: the Construction Certificate cannot be applied for until "
         "the consent exists, and the Occupation Certificate gates the opening itself. "
         "get_other_approvals lists those in order."

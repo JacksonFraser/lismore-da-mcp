@@ -10,8 +10,10 @@ days" is worse than no answer — it reads as a delivery date, and it is a
 deemed-refusal threshold.
 """
 
+import json
 import sys
 from pathlib import Path
+from statistics import median
 
 import pytest
 
@@ -27,6 +29,7 @@ from audit_timing import (  # noqa: E402
 )
 
 from lismore_da_mcp.data import timing as data  # noqa: E402
+from lismore_da_mcp.data.timing import OBSERVED_TURNAROUND  # noqa: E402
 from lismore_da_mcp.timing import assessment_period  # noqa: E402
 
 
@@ -123,6 +126,33 @@ class TestThePeriodIsNotADeliveryDate:
         result = call("get_assessment_timeline", {})
         assert "deliberately does not turn the period into a calendar date" in \
             result["no_date_is_calculated"]
+
+
+class TestHowLongRealOnesTook:
+    """ROADMAP.md T5. An observation with its date on it, never a prediction."""
+
+    CASES = {k.rsplit("/", 1)[0]: v["council"] for k, v in json.loads(
+        (Path(__file__).parent / "fixtures/tracker_cases.json").read_text())["cases"].items()
+        if v["inputs"].get("proposed_use") and v["council"].get("days")}
+
+    def test_it_is_dated_and_beside_the_statutory_period(self, call):
+        result = call("get_assessment_timeline", {})
+        seen = result["how_long_business_das_have_taken"]
+        assert result["assessment_period_days"] == 40
+        assert "27 September 2026" in seen["window"]
+        assert "says nothing about how long yours" in seen["how_to_use_it"]
+        assert "no_date_is_calculated" in result
+
+    def test_the_examples_are_the_tracker_s(self):
+        for example in OBSERVED_TURNAROUND["examples"]:
+            assert self.CASES[example["da"].removeprefix("DA ")]["days"] == example["days"]
+
+    @pytest.mark.parametrize("key,asked", [("asked_for_more_information", True),
+                                           ("not_asked", False)])
+    def test_the_information_request_split(self, key, asked):
+        days = [c["days"] for c in self.CASES.values() if c["information_request"] is asked]
+        said = OBSERVED_TURNAROUND["what_the_slow_ones_shared"][key]
+        assert (len(days), median(days)) == (said["DAs"], said["median_days"])
 
 
 class TestTheRightPeriodIsSelected:
