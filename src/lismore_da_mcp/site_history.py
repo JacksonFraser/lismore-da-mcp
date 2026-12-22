@@ -10,7 +10,7 @@ application at 10 Carrington Street is on the same two lots.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Self
 
@@ -82,6 +82,17 @@ def place(text: str) -> Place | None:
                  _KINDS.get(kind, kind), " ".join(suburb.split()).lower())
 
 
+@dataclass(frozen=True)
+class Site:
+    """What was asked about, and each application found there with how it was found."""
+
+    asked: str
+    found: dict[str, str] = field(default_factory=dict)
+    lots: tuple[str, ...] = ()
+    where: Place | None = None
+    error: dict | None = None
+
+
 def _places(application: dict) -> list[Place]:
     own = place(application["address"])
     also = [place(a) for a in application.get("also_at", [])]
@@ -109,23 +120,21 @@ def _lot_name(lot_id: str) -> str:
     return parcels.Parcel(plan, lot, section).label
 
 
-def _long_date(iso: str) -> str:
+def long_date(iso: str) -> str:
     return f"{date.fromisoformat(iso):%-d %B %Y}"
 
 
-def _number(da: str) -> str:
+def number(da: str) -> str:
     """As Council writes it: 'DA 2025/38', and 'DA 2019/17/3' for a change to DA 2019/17."""
     return f"DA {da.removesuffix('/1')}"
 
 
 def _lots_at(address: str) -> list[str]:
     """The lots under an address, from the state's maps. Empty where they could not say."""
-    at = addresses.resolve_address(address)
-    if "error" in at:
-        return []
     try:
-        return parcels.lots_at(at["longitude"], at["latitude"])
-    except addresses.LookupUnavailable:
+        at = addresses.resolve_address(address)
+        return [] if "error" in at else parcels.lots_at(at["longitude"], at["latitude"])
+    except (addresses.LookupUnavailable, OSError):
         return []
 
 
@@ -144,29 +153,43 @@ def _find(address: str, lot_text: str) -> tuple[dict[str, str], list[str], Place
             continue
         for lot in its_lots:
             for other in LOTS[lot]:
-                found.setdefault(other, f"on the same lot as {_number(da)}")
+                found.setdefault(other, f"on the same lot as {number(da)}")
     return found, lots, where
+
+
+def look_up(address: str = "", lot_dp: str = "") -> Site:
+    """The applications at a site. Asks the state's maps, so look once and pass it on."""
+    address = (address or "").strip()
+    lot_text = parcels.lot_given(lot_dp, address)
+    if lot_text and not parcels.parse_lot_dp(lot_text):
+        return Site(lot_text, error={
+            "error": f"Could not read a lot and plan number from {lot_text!r}.",
+            "note": f"Write it as 'Lot 1 DP 11350'. {parcels.WHERE_IT_IS}"})
+    if not lot_text and not place(address):
+        return Site(address, error={
+            "error": f"Could not read a street address from {address!r}." if address
+            else "Send address or lot_dp.",
+            "note": "It needs a street number and a street name with its type, such as '133 Keen "
+                    "Street, Lismore', or the lot and plan number."})
+    found, lots, where = _find(address, lot_text)
+    return Site(lot_text or address, found, tuple(lots), where)
 
 
 def history(address: str = "", lot_dp: str = "") -> dict:
     """What Council has decided at a site. Never raises for a site it cannot place."""
-    address = (address or "").strip()
-    lot_text = parcels.lot_given(lot_dp, address)
-    if lot_text and not parcels.parse_lot_dp(lot_text):
-        return {"error": f"Could not read a lot and plan number from {lot_text!r}.",
-                "note": f"Write it as 'Lot 1 DP 11350'. {parcels.WHERE_IT_IS}"}
-    if not lot_text and not place(address):
-        return {"error": f"Could not read a street address from {address!r}." if address
-                else "Send address or lot_dp.",
-                "note": "It needs a street number and a street name with its type, such as '133 Keen "
-                        "Street, Lismore', or the lot and plan number."}
+    return describe(look_up(address, lot_dp))
 
-    found, lots, where = _find(address, lot_text)
+
+def describe(looked_up: Site) -> dict:
+    """The answer the `site_history` tool gives."""
+    if looked_up.error:
+        return looked_up.error
+    found, where = looked_up.found, looked_up.where
     records = sorted((APPLICATIONS[da] for da in found), key=_newest, reverse=True)
-    site: dict = {"asked_about": lot_text or address}
-    if lots:
-        site["lots"] = [_lot_name(lot) for lot in lots]
-    answer: dict = {"site": site, "read_on": _long_date(READ_ON)}
+    site: dict = {"asked_about": looked_up.asked}
+    if looked_up.lots:
+        site["lots"] = [_lot_name(lot) for lot in looked_up.lots]
+    answer: dict = {"site": site, "read_on": long_date(READ_ON)}
     if not records:
         return answer | _nothing(where)
 
@@ -175,24 +198,24 @@ def history(address: str = "", lot_dp: str = "") -> dict:
     answer["read_first"] = _read_first(records)
     answer["applications"] = [_shown(r, found[r["da"]]) for r in records[:SHOWN]]
     if len(records) > SHOWN:
-        answer["older_ones"] = [f"{_number(r['da'])}: {r['outcome']}" for r in records[SHOWN:]]
+        answer["older_ones"] = [f"{number(r['da'])}: {r['outcome']}" for r in records[SHOWN:]]
     lead = _use_to_claim(records)
     if lead:
         answer["evidence_of_the_existing_use"] = lead
     return answer | {"limits": _limits()}
 
 
-def in_brief(address: str = "", lot_dp: str = "", most: int = 3) -> tuple[str, list[str]]:
+def in_brief(site: Site | None, most: int = 3) -> tuple[str, list[str]]:
     """The day the records were read, and a line each for the decisions that matter most here.
 
     Refusals first: somebody at the counter will remember them.
     """
-    found = history(address, lot_dp).get("applications") or []
+    found = (describe(site) if site else {}).get("applications") or []
     decided = sorted((a for a in found if a["decided"]), key=lambda a: a["outcome"] != "refused")
-    lines = [f"{a['da']}, {a['outcome']} {_long_date(a['decided'])}: {_shorter(a['what'])}" for a in decided[:most]]
+    lines = [f"{a['da']}, {a['outcome']} {long_date(a['decided'])}: {_shorter(a['what'])}" for a in decided[:most]]
     if lines and len(found) > most:
         lines.append(f"and {len(found) - most} more (site_history lists them)")
-    return _long_date(READ_ON), lines
+    return long_date(READ_ON), lines
 
 
 def _shorter(text: str, length: int = 150) -> str:
@@ -212,7 +235,7 @@ def _in_short(records: list[dict]) -> str:
 
 
 def _shown(record: dict, how: str) -> dict:
-    shown = {"da": _number(record["da"]), "outcome": record["outcome"], "lodged": record["lodged"],
+    shown = {"da": number(record["da"]), "outcome": record["outcome"], "lodged": record["lodged"],
              "decided": record["decided"], "address": record["address"], "what": record["what"]}
     consent, _, stage = record["da"].rpartition("/")
     if stage != "1":
@@ -250,7 +273,7 @@ def _read_first(records: list[dict]) -> list[str]:
                       "yours, because they show what Council thought the neighbours could live with.")
     waiting = [r for r in records if r["outcome"] == "not decided when read"]
     if waiting:
-        points.append(f"{_and(waiting)} had not been decided on {_long_date(READ_ON)}. Look it up.")
+        points.append(f"{_and(waiting)} had not been decided on {long_date(READ_ON)}. Look it up.")
     if any(r["outcome"].startswith("approved") for r in records):
         points.append("A consent runs with the land, so its conditions can bind the next business. They "
                       f"are in the Notice of Determination on Council's DA Tracker: {CONTACT_INFO['da_tracker']}")
@@ -258,7 +281,7 @@ def _read_first(records: list[dict]) -> list[str]:
 
 
 def _and(records: list[dict]) -> str:
-    names = [_number(r["da"]) for r in records]
+    names = [number(r["da"]) for r in records]
     if len(names) > 4:
         return f"{', '.join(names[:3])} and {len(names) - 3} more"
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
@@ -270,7 +293,7 @@ def _use_to_claim(records: list[dict]) -> dict | None:
         if (r["outcome"].startswith("approved") and (r["decided"] or "9999") < _ALLOWANCE_DATE
                 and _NEW_USE.search(r["what"]) and not _CHANGES_A_CONSENT.search(r["what"])):
             return {
-                "da": _number(r["da"]), "approved": r["decided"], "address": r["address"], "what": r["what"],
+                "da": number(r["da"]), "approved": r["decided"], "address": r["address"], "what": r["what"],
                 "why_it_matters": (
                     "A change of use pays the Section 7.11 contribution only on the increase over the "
                     "lawful use at 1 January 2024, and you have to show what that use was. This is the "
@@ -297,7 +320,7 @@ def _nothing(where: Place | None) -> dict:
 
 def _limits() -> list[str]:
     return [
-        f"This is what Council's DA Tracker showed on {_long_date(READ_ON)}. Anything lodged or decided "
+        f"This is what Council's DA Tracker showed on {long_date(READ_ON)}. Anything lodged or decided "
         "since is not here.",
         f"It starts at {SINCE[:4]} and leaves out homes. An older consent can still be the one that counts: "
         "ask Council for the property's history.",

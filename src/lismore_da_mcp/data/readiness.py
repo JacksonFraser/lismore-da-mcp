@@ -207,6 +207,23 @@ REJECTION_WINDOW = {
 # logic lives in this module.
 DUTY_PLANNER_QUESTIONS = [
     {
+        # Asked only where data/site_history.json holds an approval of the same kind of
+        # business here. earlier_consent.py decides that, and names the consent.
+        "key": "earlier_consent",
+        "question": "Does the consent Council already gave here cover this tenancy, is it still in "
+                    "force, and can the business trade under it?",
+        "why_it_matters": "A consent stays with the premises, so if this one covers you there may be "
+                          "no change of use to apply for. It only allows what it approved.",
+        "cost_if_unresolved": "A second DA for something already approved, or a lease signed on a "
+                              "consent that does not cover you.",
+        "why_we_cannot_answer_it": "The tracker's description does not say exactly which space was "
+                                   "approved, whether the consent was ever acted on, or what is in "
+                                   "all of its conditions. Council's file does.",
+        "applies": "A site where Council has approved the same kind of business before.",
+        "ask_it_as": "Does the consent Council already gave here cover my tenancy, is it still in "
+                     "force, and can I trade under it?",
+    },
+    {
         "key": "codes_sepp_or_existing_use_rights",
         "question": "Is this change of use exempt or complying development under the Codes SEPP, "
                     "or do existing use rights apply — and if so, do I need a DA at all?",

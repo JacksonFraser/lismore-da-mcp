@@ -97,7 +97,7 @@ class TestEveryDutyPlannerQuestionIsOneWeDeclinedToAnswer:
         design decision. The order is the product — a business with fifteen
         minutes asks from the top."""
         keys = [q["key"] for q in data.DUTY_PLANNER_QUESTIONS]
-        assert keys[0] == "codes_sepp_or_existing_use_rights"
+        assert keys[:2] == ["earlier_consent", "codes_sepp_or_existing_use_rights"]
         assert keys.index("cbd_boundary") < keys.index("gfa_increase_within_tenancy")
 
 

@@ -32,6 +32,7 @@ legible at the scale printed.
 import re
 from dataclasses import dataclass, field
 
+from lismore_da_mcp import earlier_consent
 from lismore_da_mcp.activities import does
 from lismore_da_mcp.approvals import conditions_to_expect
 from lismore_da_mcp.approvals import relevant as relevant_approvals
@@ -55,6 +56,7 @@ from lismore_da_mcp.landuse import (
     is_change_of_use,
     same_defined_use,
 )
+from lismore_da_mcp.site_history import Site
 from lismore_da_mcp.vocabulary import CHECKLIST_SYNONYMS, DOCUMENT_SYNONYMS, resolve
 
 
@@ -86,6 +88,9 @@ class Proposal:
     heritage: bool | None = None
     bushfire: bool | None = None
     constraints_note: str = ""
+
+    # What Council has decided there before, or None where nobody looked.
+    site: Site | None = None
 
     @property
     def is_change_of_use(self) -> bool:
@@ -715,7 +720,9 @@ def open_questions(p: Proposal, has_parking_shortfall: bool | None = None) -> li
     minutes that can settle them.
     """
     triggered = referral_triggers(p)["integrated_in_question"]
+    consent = earlier_consent.find(p.proposed_use, p.site)
     applies = {
+        "earlier_consent": consent,
         "codes_sepp_or_existing_use_rights": p.takes_over_existing_premises,
         "cbd_boundary": p.in_cbd is None,
         "nimbin_precinct": p.zone_code.strip().upper() == "RU5",
@@ -733,7 +740,8 @@ def open_questions(p: Proposal, has_parking_shortfall: bool | None = None) -> li
         "gfa_increase_within_tenancy": p.takes_over_existing_premises,
         "commercial_design_precinct": _chapter_2_in_question(p) and not p.takes_over_existing_premises,
     }
-    return [q for q in DUTY_PLANNER_QUESTIONS if applies.get(q["key"])]
+    return [{**q, **earlier_consent.ask(consent)} if consent and q["key"] == "earlier_consent" else q
+            for q in DUTY_PLANNER_QUESTIONS if applies.get(q["key"])]
 
 
 def _expected_conditions(p: Proposal, checklist: str | None) -> list[dict]:

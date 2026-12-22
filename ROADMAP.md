@@ -998,6 +998,10 @@ T8 before T5, which depends on it.
 >   both, and an application also counts for the lot its address is on now.
 > - **What it finds on a second lot counts only through a business on both.** A festival and a mural
 >   project are on lots with nothing else in common.
+> - **An approval of the same kind of business is now the brief's first question** (`earlier_consent.py`,
+>   2026-12-22): does it cover this tenancy, is it in force, can the business trade under it. Found by
+>   trying the brief on a phone, where Claude's own version thought of it and ours did not. Asked at 126 of
+>   the 407 addresses, for one kind of business or another.
 > - **Not done: condition headings and hours from every notice.** Sixteen notices have been read (T8), and
 >   their charges and hours are shown. The rest need each PDF opened, which is U2's work.
 > - The harvest was read in a browser, because the tracker turns scripts away without one.
