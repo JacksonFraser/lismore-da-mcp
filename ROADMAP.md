@@ -701,7 +701,24 @@ re-derive the per-ET rates.
 
 **Cost:** a day, most of it the Rous source. Do not store a Rous figure read off a notice.
 
-### T4 — Tell a floodplain business to expect a Flood Evacuation Plan · **HIGH**
+### T4 — Tell a floodplain business to expect a Flood Evacuation Plan · **DONE 2026-12-22**
+
+> **Landed.** Graded against the nine consents that carried the condition: **9 of 9** now say so
+> (was 0). `data/observed.py` holds it with the DA numbers and the 9-of-15 count, and a test checks
+> both against `tracker_cases.json`, so adding a case that changes the count fails until it is updated.
+>
+> - `get_other_approvals` returns `conditions_to_expect_in_the_consent`, and takes `flood_affected`.
+>   Only a stated `false` drops it; an unknown status keeps it, worded "if the site is on the
+>   floodplain".
+> - `check_da_readiness` carries it as its own severity, `expect_in_the_consent`, sorted last. It is not
+>   something outstanding before lodgement, so it cannot move the verdict. Business proposals only.
+> - The Duty Planner flood question now asks for the level *and* the plan, and the printed brief
+>   carries both.
+>
+> The gauge's station number and the levels read off notices are not stored: they are the site's,
+> or the notice's, and the tool only needs to say what the plan has to cover.
+
+**Original entry:**
 
 **The evidence.** Nine of fifteen consents required one: 2024/153, 2024/198, 2024/291, 2025/38,
 2025/157, 2025/178, 2025/182, 2025/192, 2026/15 — cafés, a barber, a beauty salon, a storage yard.
