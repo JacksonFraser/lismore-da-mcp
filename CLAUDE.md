@@ -94,7 +94,7 @@ set, the audit asserts the absence too; where a table has internal arithmetic, r
 | Layer | Where | What |
 |---|---|---|
 | Facts | `data/` | Hand-transcribed source content: zones, parking, contributions, fees, definitions, standards, referrals, flood, heritage, heritage items, commercial, waste, nimbin, signage, timing, readiness, interpretations, … |
-| Domain logic | `fees.py`, `contributions.py`, `parking.py`, `signage.py`, `approvals.py`, `timing.py`, `readiness.py`, `flood.py`, `standards.py`, `heritage.py`, `commercial.py`, `waste.py`, `villages.py`, `interpretations.py`, `landuse.py`, `addresses.py`, `search.py`, `index.py`, `vocabulary.py` | Computation over the facts. |
+| Domain logic | `fees.py`, `contributions.py`, `parking.py`, `signage.py`, `approvals.py`, `timing.py`, `readiness.py`, `flood.py`, `standards.py`, `heritage.py`, `commercial.py`, `waste.py`, `villages.py`, `interpretations.py`, `activities.py`, `landuse.py`, `addresses.py`, `search.py`, `index.py`, `vocabulary.py` | Computation over the facts. |
 | Tools | `tools/` | One module per domain. Handlers format; they do not compute. |
 | SEE form | `see/` | `fields`, `layout`, `fill`, `generate`, `parsers` for the Council PDF. |
 | Plumbing | `registry.py`, `app.py`, `transport.py`, `observability.py`, `config.py` | Registration, the `Server` object, stdio/HTTP, logging, paths. |
@@ -164,6 +164,11 @@ because nothing is shared: SQLite connections and PDF documents are opened per c
 read-only, and `fill_see_pdf` stages output and `os.replace`s it. A handler that caches a
 connection, an open `Document` or mutable module state breaks this, and the symptom is corrupted
 output under load — `tests/test_concurrency.py` guards it.
+
+**What a business does is decided once.** `activities.does("food", use)` reads
+`data/activities.py`; food, alcohol, trade waste, venue and the cl 5.22 uses all come from there. **Do
+not add a word list to another module, and do not match inside words**: "barber" contains "bar", and
+that told barbers to get a liquor licence. A test fails on either.
 
 **Knowledge lives in module-level dicts, not in the PDFs.** The zone land use tables are verbatim
 from `documents/lep/lep-2012-nsw-full.txt` and are the authoritative answer for permissibility —

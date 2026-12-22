@@ -476,14 +476,6 @@ HOW_TO_USE_THE_SESSION = [
 # Venues, and documents that have to agree (ROADMAP.md T9, T10)
 # ---------------------------------------------------------------------------
 
-# Matched as whole words on the applicant's own description, because half of these
-# are not LEP terms. "bar" is left out: it is a sushi bar and a brow bar too.
-VENUE_WORDS = (
-    "small bar", "wine bar", "cocktail bar", "pub", "tavern", "nightclub", "night club",
-    "registered club", "function centre", "wedding venue", "entertainment facility",
-    "live music", "music venue", "live entertainment",
-)
-
 # Read off one application's own lodged documents: a small bar with live music,
 # refused in June 2026 (DA 2026/24). Council's reasons are not published, so
 # nothing here says why it was refused.
