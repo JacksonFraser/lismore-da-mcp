@@ -312,13 +312,13 @@ def _bullet(text: str, indent: str = "   ") -> str:
 # check_da_readiness takes the same proposal and has nothing to print.
 BRIEF_ARGUMENTS = {
     **PROPOSAL_ARGUMENTS,
-    'format': {'type': 'string', 'description': "Optional. 'text' (the default) for the full brief, or 'pdf' for one printed A4 page to take to the counter: the proposal, the questions with room to write each answer, and the charges. The page is attached as an application/pdf resource. Offer it to anyone going to the Duty Planner in person."},
+    'format': {'type': 'string', 'description': "Optional. Use 'pdf' whenever they ask for one page, a PDF or something to print or take in. It returns the finished A4 page as a file: the proposal, the questions with room to write each answer, and the charges. Give them that file as it is, and do not lay out your own from the data. 'text' (the default) is the full brief, to read and talk through. Offer the page to anyone going to the Duty Planner in person."},
 }
 
 
 @tool(
     name='prepare_prelodgement_brief',
-    description="The place to start for anyone who has not yet narrowed the question ('I want to open a cafe at 12 Keen Street'): needs only proposed_use, and with property_address it derives the zone and reads the site constraints itself. Runs the whole walk — permissibility, documents, parking, referrals, approvals — and produces a written brief to take to Lismore Council's free Duty Planner drop-in (Tuesdays and Thursdays, 8:30-10:30am, no appointment). It assembles the questions this server has declined to answer — the CBD parking boundary, the flood planning level, the contributions catchment, the Section 64 charge, whether the change of use needs a DA at all — ranked by what each costs to leave unresolved, and says which questions NOT to spend the session on because they are already answered. Returns plain text; format 'pdf' gives one A4 page to print and take in.",
+    description="The place to start for anyone who has not yet narrowed the question ('I want to open a cafe at 12 Keen Street'): needs only proposed_use, and with property_address it derives the zone and reads the site constraints itself. Runs the whole walk — permissibility, documents, parking, referrals, approvals — and produces a written brief to take to Lismore Council's free Duty Planner drop-in (Tuesdays and Thursdays, 8:30-10:30am, no appointment). It assembles the questions this server has declined to answer — the CBD parking boundary, the flood planning level, the contributions catchment, the Section 64 charge, whether the change of use needs a DA at all — ranked by what each costs to leave unresolved, and says which questions NOT to spend the session on because they are already answered. Returns plain text to talk through. Asked for a one-page brief, a PDF or a printout, call it with format 'pdf': that returns the finished A4 page as a file to give them as it is, so there is no need to make one.",
     properties=BRIEF_ARGUMENTS,
     required=['proposed_use'],
 )
@@ -441,7 +441,13 @@ def prepare_prelodgement_brief(arguments: dict):
         f"     {CONTACT_INFO['planning_portal']}",
     ]
 
-    return [TextContent(type="text", text="\n".join(lines))]
+    # Beside the brief and not in it, because the brief itself gets printed.
+    return [TextContent(type="text", text="\n".join(lines)), TextContent(type="text", text=FOR_ONE_PAGE)]
+
+
+FOR_ONE_PAGE = ("Note for the assistant, not part of the brief: if they want one page, a PDF or something to "
+                "print, call this again with format 'pdf' and give them the file it returns as it is. Do "
+                "not lay this text out as a page of your own.")
 
 
 def _decided_here(p: Proposal) -> list[str]:
@@ -477,6 +483,12 @@ def _one_page(p: Proposal, how: dict, questions: list[dict]):
     filename = f"duty-planner-brief-{slug}.pdf"
     response = {
         "success": True,
+        # First, because the rest of this is enough to lay out another page from, and one
+        # made that way has lost the fee scale's date, the limits and whose page it is.
+        "do_this": f"Give the applicant {filename} as it is. It is the finished page. Do not make "
+                   "another PDF or document from the details below, which are here so you can check "
+                   "them and answer questions. If they want something changed, call again with the "
+                   "change. Lay out your own only if they ask for a different design.",
         "what_it_is": "One A4 page to print and take to Council's free Duty Planner session.",
         "how_the_site_was_established": how,
         "check_with_the_applicant": dict(page["proposal"]),
