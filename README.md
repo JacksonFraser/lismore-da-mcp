@@ -55,7 +55,7 @@ claude
 
 ## Available MCP Tools
 
-34 tools in total.
+35 tools in total.
 
 **Lookups**
 
@@ -63,6 +63,7 @@ claude
 |------|-------------|
 | `lookup_zone_by_address` | Find the LEP zone applying to a street address, or to a lot and plan number where the address does not resolve (live NSW Government mapping lookup) |
 | `lookup_site_constraints` | Height limit, minimum lot size, heritage, bushfire and flood mapping for an address or a lot |
+| `site_history` | What Council has already approved, refused or limited at an address or lot since 2011, from a dated copy of its public DA Tracker. Business applications only |
 | `get_zone_info` | Zone objectives, permitted uses, and development standards for an LEP 2012 zone |
 | `list_zones` | List all zone codes available in Lismore LEP 2012 |
 | `check_permissibility` | Check whether a specific land use is permitted (with/without consent) in a specific zone |

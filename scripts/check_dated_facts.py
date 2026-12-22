@@ -61,6 +61,10 @@ DATED_FACTS = [
         date(2027, 5, 1),
         "The same harvest: read the new notices and recount."),
     DatedFact(
+        "What Council has decided at each site, read off its DA Tracker",
+        "site_history:READ_ON", "2026-12-22", date(2026, 12, 22), date(2027, 5, 1),
+        "scripts/build_site_history.py harvest, then build. It reads the same tracker as the two above."),
+    DatedFact(
         "Which noise conditions still work at a licensed venue",
         None, None, date(2026, 9, 7), date(2027, 5, 1),
         "Read the NSW Government page named in "

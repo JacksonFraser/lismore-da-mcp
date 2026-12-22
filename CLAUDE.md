@@ -98,7 +98,7 @@ is due, and changing the figure without its dates fails a test.
 | Layer | Where | What |
 |---|---|---|
 | Facts | `data/` | Hand-transcribed source content: zones, parking, contributions, fees, definitions, standards, referrals, flood, heritage, heritage items, commercial, waste, nimbin, signage, timing, readiness, interpretations, … |
-| Domain logic | `fees.py`, `contributions.py`, `parking.py`, `signage.py`, `approvals.py`, `timing.py`, `readiness.py`, `brief.py` (what is on the printed page) and `brief_page.py` (drawing it), `flood.py`, `standards.py`, `heritage.py`, `commercial.py`, `waste.py`, `villages.py`, `interpretations.py`, `activities.py`, `landuse.py`, `addresses.py`, `search.py`, `index.py`, `vocabulary.py` | Computation over the facts. |
+| Domain logic | `fees.py`, `contributions.py`, `parking.py`, `signage.py`, `approvals.py`, `timing.py`, `readiness.py`, `brief.py` (what is on the printed page) and `brief_page.py` (drawing it), `flood.py`, `standards.py`, `heritage.py`, `commercial.py`, `waste.py`, `villages.py`, `interpretations.py`, `activities.py`, `landuse.py`, `addresses.py`, `parcels.py`, `site_history.py`, `search.py`, `index.py`, `vocabulary.py` | Computation over the facts. |
 | Tools | `tools/` | One module per domain. Handlers format; they do not compute. |
 | SEE | `see/` | `draft` for the written SEE; `fields`, `layout`, `fill`, `generate`, `parsers` for the Council PDF. |
 | Plumbing | `registry.py`, `app.py`, `transport.py`, `observability.py`, `config.py` | Registration, the `Server` object, stdio/HTTP, logging, paths. |
@@ -300,6 +300,13 @@ short name "Waste management plan" before the dash, because `document_gap` match
 document asks for (a Flood Evacuation Plan on 9 of 15), each with the DA numbers it was read off
 and the count behind it; `tests/test_observed.py` holds both to `tracker_cases.json`. Nothing that
 decides a number or a permissibility answer reads it, and it is always shown with its count.
+
+**`site_history` answers from a snapshot, and never reads the tracker live.** `data/site_history.json`
+is built by `scripts/build_site_history.py`, never edited by hand, and is public record only: no
+applicant, no officer, no application that is only about a home (`tests/test_site_history.py` checks
+the file). Every answer carries the day it was read. "Nothing found" and "that street was not read"
+are different answers. Match on address *and* lot: Council's street number, the state's and the lot's
+own number each change without the others.
 
 **Never add a figure you have not read in the source document**, and prefer recording an absence
 to a plausible guess. Invented figures look researched because they collide with a real number

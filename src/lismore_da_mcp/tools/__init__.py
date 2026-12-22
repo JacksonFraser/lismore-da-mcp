@@ -15,6 +15,7 @@ from lismore_da_mcp.tools import (  # noqa: F401
     readiness,
     see,
     signage,
+    site_history,
     timing,
     villages,
     waste,

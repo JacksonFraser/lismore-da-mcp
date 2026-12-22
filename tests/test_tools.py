@@ -55,6 +55,7 @@ VALID_ARGS = {
     # Answered from the canned upstream responses in conftest, not the network.
     "lookup_zone_by_address": {"address": "12 Keen Street, Lismore"},
     "lookup_site_constraints": {"address": "12 Keen Street, Lismore"},
+    "site_history": {"address": "133 Keen Street, Lismore"},
     "get_setback_requirements": {"setback_type": "front"},
     "check_referrals": {"development_characteristics": ["bushfire"]},
     "get_see_template": {"section": "site_description"},
