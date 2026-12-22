@@ -122,6 +122,7 @@ an outage or an unverifiable deploy, each measured first.
 | 5 | R5 | The largest handler computes instead of formatting, and nothing stops the layers from mixing |
 | 6 | R6 | Facts that go stale are remembered in prose, not checked |
 | 7 | R7 | Some answers are 40,000 characters long |
+| | R8 | Found along the way: the SEE draft called a use prohibited, then permissible |
 
 ---
 
@@ -1780,6 +1781,17 @@ thousand tokens of the caller's context, most of it not about their question.
 **The fix.** With no topic, return the headings and the few answers that always matter, and say which
 topic to ask for. It changes what tools say, so it needs a scenario run read by a person, not only a
 diff. Not started for that reason.
+
+### R8 — The SEE draft contradicted itself about permission · **DONE 2026-12-22**
+
+> **Found while moving it (R5), and kept separate because it changes the text.** A warehouse in R1 was
+> "prohibited in Zone R1" in section 4.1.2, and "permissible with consent" in sections 6 and 7 of the
+> same document. Those sections now say it only where 4.1.2 found it, and otherwise ask the applicant
+> to settle it with Council. Drafts for a permitted use are unchanged.
+>
+> **Left open:** sections 6 and 7 still state that the proposal complies with the DCP and has minimal
+> impact, whatever the parking and flood sections found. They are drafting for the applicant to
+> check, but they should rest on those sections too.
 
 ---
 

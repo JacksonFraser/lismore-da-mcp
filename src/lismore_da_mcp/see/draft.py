@@ -301,6 +301,19 @@ def draft_see(arguments: dict) -> str:
         permissibility = "To be confirmed"
         permissibility_detail = classification["statement"]
 
+    # Sections 6 and 7 rest on section 4.1.2. They used to claim permission whatever
+    # it had found, so a draft could call a use prohibited and then permissible.
+    if permissibility == "Permitted with consent":
+        lep_statement = ("The proposal is consistent with Lismore LEP 2012. The use is permissible\n"
+                         f"    with consent in the {zone_code} zone.")
+        permitted_line = f"Is permissible in the {zone_code} - {zone_name} zone"
+        zone_suits = "zone that permits the proposed use"
+    else:
+        lep_statement = ("[APPLICANT TO ADDRESS PERMISSIBILITY - section 4.1.2 does not establish that\n"
+                         f"    the use is permitted in the {zone_code} zone. Settle this with Council before lodging.]")
+        permitted_line = "[PERMISSIBILITY NOT ESTABLISHED - see section 4.1.2]"
+        zone_suits = "[APPLICANT TO ADDRESS - permissibility is not established]"
+
     parking_block = _parking_section(
         proposed_use, floor_area, existing_parking, num_employees, zone_code
     )
@@ -489,8 +502,7 @@ def draft_see(arguments: dict) -> str:
     ================================================================================
 
     (a)(i) Environmental Planning Instruments
-    The proposal is consistent with Lismore LEP 2012. The use is permissible
-    with consent in the {zone_code} zone.
+    {lep_statement}
 
     (a)(ii) Draft Environmental Planning Instruments
     No draft EPIs affect this application.
@@ -510,7 +522,7 @@ def draft_see(arguments: dict) -> str:
 
     (c) Suitability of the Site
     The site is suitable for the proposed development, being located within a
-    {"commercial centre with supporting infrastructure" if in_cbd else "zone that permits the proposed use"}.
+    {"commercial centre with supporting infrastructure" if in_cbd else zone_suits}.
 
     (d) Submissions
     To be addressed following public exhibition (if required).
@@ -531,7 +543,7 @@ def draft_see(arguments: dict) -> str:
     the granting of development consent.
 
     The proposal:
-    • Is permissible in the {zone_code} - {zone_name} zone
+    • {permitted_line}
     • Complies with the relevant provisions of Lismore LEP 2012
     • Is consistent with Lismore Development Control Plan
     • Will have minimal environmental impact
