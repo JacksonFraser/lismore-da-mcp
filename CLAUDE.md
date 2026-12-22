@@ -156,6 +156,11 @@ a temp dir that is removed however the call ends, and returns the PDF as an `Emb
 because a SEE carries a named applicant's address. Any new tool that writes files must do the same.
 Applicant data never reaches a log line: `record_tool_call()` has no parameter that could carry it.
 
+**Nothing a handler raises leaves `run_tool()`.** It becomes an answer that says the tool failed and is
+not a "no", with `is_error` set. The log line carries the exception's type and place, **never its
+message**, which can quote an applicant's address. Do not log an exception with `logger.exception` or
+`str(exc)`.
+
 **The SDK's shape is confined to one seam.** `call_tool(name, arguments)` and `list_tools()` stay
 plain functions; `_on_call_tool` / `_on_list_tools` adapt them to the SDK. Tests call the plain
 functions. The schema attribute is `Tool.input_schema`.
