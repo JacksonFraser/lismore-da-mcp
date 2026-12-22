@@ -1833,6 +1833,23 @@ thousand tokens of the caller's context, most of it not about their question.
 topic to ask for. It changes what tools say, so it needs a scenario run read by a person, not only a
 diff. Not started for that reason.
 
+### R9 — The draft statement claimed things nobody checked · **DONE 2026-12-22**
+
+> **Found while planning U3.** `see/draft.py` wrote these whatever it had found, in a document that goes to
+> Council over the applicant's name: that every site "is located within the Lismore CBD", that the proposal
+> "is consistent with the relevant provisions of Lismore DCP" under a parking section several spaces short,
+> that no draft instrument applies, that it "complies with the EP&A Regulation 2021", and that a bar's noise
+> "will be limited to normal business operations".
+>
+> - **A later section now says only what an earlier one found.** Parking is the one DCP control the draft works
+>   out, so that is all it says about the DCP. A shortfall is carried through to section 6.
+> - **The rest is a bracket for the applicant**, naming what to look at. The draft makes fewer claims than it did,
+>   and more of it is left to fill in. That is the point: note 1 already tells them to replace every bracket.
+> - Sections 62 and 64 of the Regulation are named, read from the copy in `documents/legislation/`.
+> - Only the local server offers this tool, so nobody on the public one was given the old text.
+
+---
+
 ### R8 — The SEE draft contradicted itself about permission · **DONE 2026-12-22**
 
 > **Found while moving it (R5), and kept separate because it changes the text.** A warehouse in R1 was
@@ -1840,9 +1857,8 @@ diff. Not started for that reason.
 > same document. Those sections now say it only where 4.1.2 found it, and otherwise ask the applicant
 > to settle it with Council. Drafts for a permitted use are unchanged.
 >
-> **Left open:** sections 6 and 7 still state that the proposal complies with the DCP and has minimal
-> impact, whatever the parking and flood sections found. They are drafting for the applicant to
-> check, but they should rest on those sections too.
+> **Left open, and done as R9:** sections 6 and 7 stated that the proposal complies with the DCP and has
+> minimal impact, whatever the parking and flood sections found.
 
 ---
 

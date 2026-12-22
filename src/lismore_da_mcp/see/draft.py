@@ -239,6 +239,24 @@ def _bushfire_section(is_bushfire):
     return "[APPLICANT TO COMPLETE] Bushfire prone status has not been established."
 
 
+def _dcp_statement(parking_block: str) -> tuple[str, bool]:
+    """What sections 6 and 7 may say about the DCP, and whether it is a finding.
+
+    Parking is the only DCP control this works out, so the most it can say is that the
+    parking complies. The rest of the DCP is the applicant's to go through.
+    """
+    rest = ("[APPLICANT TO COMPLETE] List the other DCP chapters that apply, and say how the\n"
+            "    proposal meets each one or why a variation is justified.")
+    # Short at one rate and not at the other: which applies is not settled.
+    if "Parking Shortfall" in parking_block and "but none under" not in parking_block:
+        return ("The proposal does not provide the parking Chapter 7 asks for. Section 4.2.2 sets out\n"
+                f"    the shortfall, and it must be justified there.\n    {rest}", False)
+    if "Parking Compliance" in parking_block and "[APPLICANT" not in parking_block.split("Parking Compliance")[0]:
+        return f"The proposal provides the parking Chapter 7 asks for (section 4.2.2).\n    {rest}", True
+    return ("[APPLICANT TO ADDRESS PARKING - section 4.2.2 does not establish that the proposal\n"
+            f"    complies with Chapter 7.]\n    {rest}", False)
+
+
 def draft_see(arguments: dict) -> str:
     """The draft, as text. `arguments` are the tool's own, already validated."""
     # property_address, zone_code, proposed_use, development_type and
@@ -282,9 +300,10 @@ def draft_see(arguments: dict) -> str:
     # The prose below varies on these rather than re-testing the same substrings
     # at each use, which is how "cafe" came to be checked four separate ways and
     # how an accented "café" slipped past all of them.
-    in_cbd = zone_code == "E2"
+    is_centre = zone_code == "E2"
     internal_only = development_type in ("change_of_use", "fitout")
     is_food_premises = does("food", proposed_use)
+    is_venue = does("venue", proposed_use)
 
     # Permissibility from the shared classifier, so this draft and
     # check_permissibility can't disagree about the same land use
@@ -307,22 +326,47 @@ def draft_see(arguments: dict) -> str:
         lep_statement = ("The proposal is consistent with Lismore LEP 2012. The use is permissible\n"
                          f"    with consent in the {zone_code} zone.")
         permitted_line = f"Is permissible in the {zone_code} - {zone_name} zone"
-        zone_suits = "zone that permits the proposed use"
+        suits = "The site is in a zone that permits the proposed use."
     else:
         lep_statement = ("[APPLICANT TO ADDRESS PERMISSIBILITY - section 4.1.2 does not establish that\n"
                          f"    the use is permitted in the {zone_code} zone. Settle this with Council before lodging.]")
         permitted_line = "[PERMISSIBILITY NOT ESTABLISHED - see section 4.1.2]"
-        zone_suits = "[APPLICANT TO ADDRESS - permissibility is not established]"
+        suits = "[APPLICANT TO ADDRESS - permissibility is not established]"
 
     parking_block = _parking_section(
         proposed_use, floor_area, existing_parking, num_employees, zone_code
     )
 
-    traffic_scale = (
-        "minimal" if isinstance(num_customers, (int, float)) and num_customers <= 20
-        else "moderate" if isinstance(num_customers, (int, float))
-        else "[TO BE ASSESSED]"
-    )
+    dcp_statement, parking_complies = _dcp_statement(parking_block)
+    dcp_line = ("Provides the car parking required by DCP Chapter 7" if parking_complies
+                else "[STATE HOW THE DCP IS MET - see sections 4.2 and 6]")
+
+    # A venue is judged on its noise and its patrons, so nothing here may call it quiet.
+    if is_venue:
+        noise = ("[APPLICANT TO ADDRESS] A venue is assessed on noise, patrons and closing time. State the\n"
+                 "    patron number, any music, and what an acoustic report found.")
+    elif is_food_premises:
+        noise = ("The sources of noise are customers, kitchen equipment and any exhaust fan. [APPLICANT TO\n"
+                 "    STATE where the exhaust and any plant are, and the nearest homes]")
+    else:
+        noise = "[APPLICANT TO DESCRIBE the sources of noise, and the nearest homes]"
+    people = (f"at most {num_customers} customers at a time" if num_customers is not None
+              else "[NUMBER] customers at a time")
+
+    jobs = f"The proposal employs {num_employees} people. " if num_employees else ""
+
+    # Sections 61 to 64 of the Regulation: demolition, fire safety on a change of use with no
+    # building work, and upgrading a building that is being altered.
+    upgrade = ("[APPLICANT TO ADDRESS whether the building should be upgraded. Council must consider it where\n"
+               "    the work covers more than half the building, or its fire safety is inadequate (EP&A\n"
+               "    Regulation 2021, section 64)]")
+    regulation = {
+        "change_of_use": ("[APPLICANT TO ADDRESS fire safety. Where no building work is proposed, Council must\n"
+                          "    consider whether the building's fire protection and structure suit it (EP&A\n"
+                          "    Regulation 2021, section 62)]"),
+        "alteration": upgrade,
+        "fitout": upgrade,
+    }.get(development_type, "[APPLICANT TO CONFIRM with Council whether the EP&A Regulation 2021 raises any other matter]")
 
     # Calculate DA fee
     fee_info = calculate_da_fee(estimated_cost) if estimated_cost else {"estimated_fee": None}
@@ -386,9 +430,7 @@ def draft_see(arguments: dict) -> str:
     2.4 Surrounding Context
     -----------------------
     The site is located within the {zone_name} zone. The surrounding area is
-    characterised by {"commercial and retail uses typical of the Lismore CBD" if in_cbd else "uses consistent with the " + zone_name + " zone"}.
-
-    [APPLICANT TO ADD: Description of adjoining properties and streetscape]
+    [APPLICANT TO DESCRIBE: the adjoining properties, their uses and the streetscape].
 
     ================================================================================
     3. PROPOSED DEVELOPMENT
@@ -450,9 +492,7 @@ def draft_see(arguments: dict) -> str:
     -------------------------------------
 
     4.2.1 Chapter 2 - Commercial Development
-    The proposal is consistent with the objectives of commercial development in the
-    Lismore CBD, providing active street frontage and contributing to the vitality
-    of the commercial centre.
+    {"[APPLICANT TO ADDRESS] Chapter 2 has detailed controls for the Lismore CBD and some centres. Ask the" + chr(10) + "    Duty Planner whether this address is inside one of its maps, and address the controls if so." if is_centre else "[APPLICANT TO CONFIRM whether Chapter 2 applies to this site, and address it if so.]"}
 
     4.2.2 Chapter 7 - Off-Street Car Parking
     {parking_block}
@@ -476,18 +516,16 @@ def draft_see(arguments: dict) -> str:
 
     5.2 Traffic and Parking
     -----------------------
-    The proposed {proposed_use.lower()} will generate {traffic_scale} traffic movements
-    consistent with the commercial nature of the area.
+    The proposed {proposed_use.lower()} will have {people}. Section 4.2.2 deals with parking.
 
-    The site is located within the Lismore CBD with access to {"on-street parking, " if in_cbd else ""}public
-    transport, and pedestrian connections.
+    [APPLICANT TO DESCRIBE deliveries, the nearest public transport and how people reach the site]
 
     5.3 Noise and Amenity
     ---------------------
-    The proposed hours of operation ({hours}) are consistent with
-    the commercial character of the area. [APPLICANT TO STATE WHETHER ANY MUSIC OR ENTERTAINMENT IS PROPOSED]
+    The proposed hours of operation are {hours}.
+    [APPLICANT TO STATE WHETHER ANY MUSIC OR ENTERTAINMENT IS PROPOSED]
 
-    Noise impacts will be limited to {"normal food premises operations including customer conversation and kitchen equipment" if is_food_premises else "normal business operations"}.
+    {noise}
 
     5.4 Waste Management
     --------------------
@@ -495,7 +533,7 @@ def draft_see(arguments: dict) -> str:
 
     5.5 Stormwater and Drainage
     ---------------------------
-    {"No changes to existing stormwater or drainage arrangements." if internal_only else "[APPLICANT TO ADDRESS STORMWATER MANAGEMENT]"}
+    {"The proposal involves internal works only and does not change stormwater or drainage." if internal_only else "[APPLICANT TO ADDRESS STORMWATER MANAGEMENT]"}
 
     ================================================================================
     6. SECTION 4.15 MATTERS FOR CONSIDERATION
@@ -505,51 +543,45 @@ def draft_see(arguments: dict) -> str:
     {lep_statement}
 
     (a)(ii) Draft Environmental Planning Instruments
-    No draft EPIs affect this application.
+    [APPLICANT TO CONFIRM whether any draft instrument on exhibition affects the site. Ask Council.]
 
     (a)(iii) Development Control Plans
-    The proposal is consistent with the relevant provisions of Lismore DCP.
+    {dcp_statement}
 
     (a)(iiia) Planning Agreements
-    Not applicable.
+    [APPLICANT TO CONFIRM that no planning agreement applies to the land]
 
     (a)(iv) Regulations
-    The proposal complies with the EP&A Regulation 2021.
+    {regulation}
 
     (b) Likely Impacts
-    The proposal will have positive economic impacts through job creation and
-    service provision. Environmental impacts are minimal given the {"internal nature of the works" if internal_only else "scale and nature of the proposal"}.
+    {jobs}The likely impacts are assessed in section 5. {"The works are internal only." if internal_only else ""}
+    [APPLICANT TO SUMMARISE what section 5 found, once it is complete, and how each impact is managed]
 
     (c) Suitability of the Site
-    The site is suitable for the proposed development, being located within a
-    {"commercial centre with supporting infrastructure" if in_cbd else zone_suits}.
+    {suits}
+    [APPLICANT TO ADDRESS how the site's constraints in section 2.3 are dealt with]
 
     (d) Submissions
     To be addressed following public exhibition (if required).
 
     (e) Public Interest
-    The proposal is in the public interest as it:
-    • Provides employment opportunities
-    • Contributes to the {"vitality of the CBD" if in_cbd else "local economy"}
-    • Is consistent with the objectives of the zone
-    • Has minimal environmental impact
+    [APPLICANT TO ADDRESS: how the proposal serves the zone objectives in section 4.1.1, and what
+    it offers the area]
 
     ================================================================================
     7. CONCLUSION
     ================================================================================
 
-    This Statement of Environmental Effects demonstrates that the proposed
-    {proposed_use.lower()} at {property_address} is appropriate and warrants
-    the granting of development consent.
+    This Statement of Environmental Effects has assessed the proposed
+    {proposed_use.lower()} at {property_address}.
 
     The proposal:
     • {permitted_line}
-    • Complies with the relevant provisions of Lismore LEP 2012
-    • Is consistent with Lismore Development Control Plan
-    • Will have minimal environmental impact
-    • Is in the public interest
+    • {dcp_line}
+    • [ADD A POINT for each finding in sections 4 and 5 that supports the proposal]
 
-    It is requested that Council approve this Development Application.
+    It is requested that Council grant consent to this Development Application.
 
     ================================================================================
                                   END OF DOCUMENT
