@@ -97,6 +97,8 @@ def call():
 
     def _call(name: str, arguments: dict | None = None):
         result = asyncio.run(srv.call_tool(name, arguments or {}))
+        # The text brief carries a note to the assistant beside it, never in it.
+        result = [block for block in result if not getattr(block, "text", "").startswith("Note for the assistant")]
         assert len(result) == 1, f"{name} returned {len(result)} content blocks"
         text = result[0].text
         try:

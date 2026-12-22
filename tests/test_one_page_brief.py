@@ -8,6 +8,7 @@ and that it never reads as Council's.
 import asyncio
 import base64
 import json
+import re
 from pathlib import Path
 
 import fitz
@@ -16,7 +17,9 @@ import pytest
 from lismore_da_mcp import brief, brief_page, config
 from lismore_da_mcp import server as srv
 from lismore_da_mcp.data.readiness import DUTY_PLANNER_QUESTIONS
+from lismore_da_mcp.instructions import INSTRUCTIONS
 from lismore_da_mcp.readiness import Proposal, open_questions
+from lismore_da_mcp.registry import registered
 
 CASES = json.loads((Path(__file__).parent / "fixtures" / "tracker_cases.json").read_text())["cases"]
 BUSINESSES = {number: case for number, case in CASES.items() if "proposed_use" in case["inputs"]}
@@ -203,6 +206,24 @@ class TestHowItIsHandedOver:
         assert pdf.startswith(b"%PDF")
         assert summary["output_filename"] == "duty-planner-brief-cafe.pdf"
         assert "output_path" not in summary
+
+    def test_whoever_reads_the_answer_is_told_to_give_out_this_page(self, public):
+        """Asked for "a one-page PDF brief", Claude made a page of its own from the data."""
+        summary, _ = ask(**CAFE)
+        first, words_first = next((k, v) for k, v in summary.items() if k != "success")
+        assert first == "do_this"
+        assert summary["output_filename"] in words_first and "Do not make another PDF" in words_first
+
+    def test_asking_for_a_page_leads_to_the_pdf_format(self):
+        tool = registered()["prepare_prelodgement_brief"]
+        for told in (tool.description, tool.schema["properties"]["format"]["description"], INSTRUCTIONS):
+            told = " ".join(told.split())
+            assert "as it is" in told and "PDF" in told and re.search(r"format ['\"]pdf|Use 'pdf'", told)
+
+    def test_the_text_brief_says_where_the_page_is_without_printing_it(self):
+        printed, note = asyncio.run(srv.call_tool("prepare_prelodgement_brief", {"proposed_use": "cafe"}))
+        assert "format 'pdf'" in note.text
+        assert "assistant, not part" not in printed.text
 
     def test_locally_it_is_saved_whole(self, monkeypatch, tmp_path):
         monkeypatch.setattr(config, "DOCS_DIR", tmp_path)
