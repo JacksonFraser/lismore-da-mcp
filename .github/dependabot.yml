@@ -32,4 +32,5 @@ updates:
   # the upper bound is what stops the next major from reaching the live server
   # before anyone has ported to it. An automated bump within that range is fine,
   # but the cap is the thing worth thinking about, and a bot cannot tell the
-  # difference. Add a pip entry here if that trade stops being worth it.
+  # difference. The exact versions are pinned in constraints.txt, which says how to
+  # move them. Add a pip entry here if that trade stops being worth it.
