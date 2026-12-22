@@ -126,6 +126,15 @@ class TestTheConditions:
         assert "no amplified music" in notice["hours"] and "50 people" in notice["most_people"]
         assert "A plan of management" in notice["conditions"]
 
+    def test_a_notice_with_nothing_left_to_say_is_not_shown_empty(self):
+        shown = [precedents._example(r) for g in precedents.every_group() for r in g.records]
+        assert all(x.get("the_notice_of_determination", True) for x in shown)
+
+    def test_what_happened_on_the_way_reads_whole(self):
+        said = {site_history._while_it_decided({"asked_for_more": a, "neighbours_told": n})
+                for a in (True, False) for n in (True, False)}
+        assert len(said) == 4 and all(line.startswith("Council's record ") for line in said)
+
     def test_the_hours_others_were_given(self, call):
         hours = told(call, "cafe")[0]["what_council_asked_of_them"]["hours_approved"]
         assert hours[0].startswith("DA 2025/38, 133 Keen Street, Lismore: 9am to 5pm")

@@ -316,8 +316,9 @@ def _while_it_decided(record: dict) -> str:
     steps = [("a request for more information", record["asked_for_more"]),
              ("a letter to the neighbours", record["neighbours_told"])]
     yes, no = ([step for step, there in steps if there is wanted] for wanted in (True, False))
-    return " ".join(sentence for sentence, said in (
-        (f"Council's record shows {' and '.join(yes)}.", yes), (f"It does not show {' or '.join(no)}.", no)) if said)
+    if not yes:
+        return f"Council's record does not show {' or '.join(no)}."
+    return f"Council's record shows {' and '.join(yes)}." + (f" It does not show {no[0]}." if no else "")
 
 
 def _read_first(records: list[dict]) -> list[str]:
