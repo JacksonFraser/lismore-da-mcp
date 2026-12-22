@@ -197,8 +197,9 @@ def estimate_total_cost(
                 f"{allowance.get('supply', 'the previous floor area')} — it is at most "
                 "the at_most figure under existing_development_allowance."
             )
-        elif payable and catchment and catchment in payable:
-            known_total += payable[catchment]
+        elif payable and (catchment in payable or not any(payable.values())):
+            # A net of nil in every catchment needs no catchment to be counted.
+            known_total += payable.get(catchment, 0.0)
             included.append("section_7_11_contributions")
             # When the net is what set the total and the previous use's size was
             # assumed rather than stated, say so here, where the number is read.

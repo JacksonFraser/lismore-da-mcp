@@ -28,10 +28,10 @@ from lismore_da_mcp.data.contributions import (
     INDEXATION,
     OTHER_DEVELOPMENT,
     PLAN_NAME,
+    ROW_EXCLUSIONS,
 )
-from lismore_da_mcp.data.definitions import LAND_USE_HIERARCHY
 from lismore_da_mcp.interpretations import cite_all
-from lismore_da_mcp.landuse import canonical_use, same_defined_use
+from lismore_da_mcp.landuse import ancestors, canonical_use, interpretation, lep_term_for, same_defined_use
 
 # What each Table E2 base is counted in, and the argument that supplies it.
 BASE_UNITS = {
@@ -44,13 +44,25 @@ BASE_UNITS = {
 def resolve_development_type(term: str) -> tuple[str | None, str | None]:
     """Map a proposed use onto a Table E2 row.
 
-    Returns (key, how_it_matched). Resolution goes through LAND_USE_HIERARCHY,
-    the same table check_permissibility uses, so "cafe" reaches retail premises
-    via food and drink premises without this module enumerating every business
-    that might open in Lismore.
+    Returns (key, how_it_matched). An everyday word is read as the LEP term it
+    stands for (`lep_term_for`) and the LEP's own hierarchy (`ancestors`) is walked
+    to the nearest term Table E2 covers, so "hairdresser" reaches the business
+    premises row and "cafe" the retail one by the path every other tool uses.
     """
     key, how, _ = _resolve(term)
     return key, how
+
+
+# Every term that names a Table E2 row, canonicalised -> (row key, the
+# HIERARCHY_TO_TYPE term, or None where the row was named directly).
+_ROW_FOR_TERM: dict[str, tuple[str, str | None]] = {
+    canonical_use(term): (key, term) for term, key in HIERARCHY_TO_TYPE.items()
+}
+for _key, _entry in DEVELOPMENT_TYPE_RATES.items():
+    _ROW_FOR_TERM[canonical_use(_key)] = (_key, None)
+    _ROW_FOR_TERM[canonical_use(_entry["plan_name"])] = (_key, None)
+
+_EXCLUDED = {canonical_use(term) for term in ROW_EXCLUSIONS}
 
 
 def _resolve(term: str) -> tuple[str | None, str | None, str | None]:
@@ -61,26 +73,23 @@ def _resolve(term: str) -> tuple[str | None, str | None, str | None]:
     distribution centre' reaching the industry row, is a judgement, where 'shop'
     reaching retail premises is not.
     """
-    if not term:
+    if not term or not str(term).strip():
         return None, None, None
 
-    target = canonical_use(term)
+    direct = _ROW_FOR_TERM.get(canonical_use(term))
+    if direct:
+        return direct[0], "exact", direct[1]
 
-    # A Table E2 key or plan name, given directly.
-    for key, entry in DEVELOPMENT_TYPE_RATES.items():
-        if target in (canonical_use(key), canonical_use(entry["plan_name"])):
-            return key, "exact", None
-
-    for hierarchy_term, key in HIERARCHY_TO_TYPE.items():
-        if canonical_use(hierarchy_term) == target:
-            return key, "exact", hierarchy_term
-
-    # Otherwise walk up the land use hierarchy to the first term Table E2 covers.
-    for parent in LAND_USE_HIERARCHY.get(target, []):
-        parent_canonical = canonical_use(parent)
-        for hierarchy_term, key in HIERARCHY_TO_TYPE.items():
-            if canonical_use(hierarchy_term) == parent_canonical:
-                return key, f"via '{parent}'", hierarchy_term
+    mapped = lep_term_for(term)
+    start = mapped["term"] if mapped else term
+    for link in [start, *ancestors(start)]:
+        name = canonical_use(link)
+        # A use the plan takes out of its parent's row stops the walk there.
+        if name in _EXCLUDED:
+            return None, None, None
+        if name in _ROW_FOR_TERM:
+            key, decided_by = _ROW_FOR_TERM[name]
+            return key, f"via '{link}'", decided_by
 
     return None, None, None
 
@@ -214,6 +223,63 @@ def _existing_use_allowance(
     return allowance
 
 
+def _nil_at_any_size(
+    term: str,
+    entry: dict,
+    catchment: str | None,
+    existing_use: str | None,
+    existing_counts: dict | None,
+) -> dict | None:
+    """The allowance where the previous use's rate already covers the new one.
+
+    Section 2.7 charges the increase in demand. When the previous use is charged on
+    the same base at a rate at least as high, the net is nil at every size, so long
+    as the new use takes up no more of it than the old one did — so a missing floor
+    area is no reason to withhold the answer. None where that cannot be said: a
+    different base, a higher new rate, a stated previous size (then the proposal's
+    own size decides), or the same use, where the question is what is being added.
+    """
+    if not existing_use or existing_counts is not None or same_defined_use(term, existing_use):
+        return None
+    existing_key, existing_how = resolve_development_type(existing_use)
+    if existing_key is None:
+        return None
+    existing_entry = DEVELOPMENT_TYPE_RATES[existing_key]
+    if existing_entry["base"] != entry["base"]:
+        return None
+    new_rates, old_rates = _rates(entry, catchment), _rates(existing_entry, catchment)
+    if any(old_rates[name] < rate for name, rate in new_rates.items()):
+        return None
+
+    argument = BASE_UNITS[entry["base"]][0]
+    measure = argument.replace("_m2", "").replace("_", " ")
+    allowance = {
+        "section": EXISTING_DEVELOPMENT_ALLOWANCE["section"],
+        "existing_development_type": existing_entry["plan_name"],
+        "existing_rate_per_unit": old_rates,
+        "net": dict.fromkeys(new_rates, 0.0),
+        "effect": (
+            f"Nil, if the new use has no more {measure} than the old one did. The previous "
+            f"use is charged at '{existing_entry['plan_name']}', which is no lower than "
+            f"'{entry['plan_name']}', so the allowance covers the whole contribution at any "
+            "size up to that. That is a conclusion to put to Council with evidence, not to "
+            "assume."
+        ),
+        "if_it_is_bigger": (
+            f"Supply {argument} and existing_{argument} — the extra is charged."
+        ),
+        "existing_lawful_development": (
+            EXISTING_DEVELOPMENT_ALLOWANCE["existing_lawful_development"]
+        ),
+        "what_you_must_do": EXISTING_DEVELOPMENT_ALLOWANCE["what_you_must_do"],
+    }
+    if existing_how != "exact":
+        allowance["existing_interpreted_as"] = (
+            f"'{existing_use}' read as '{existing_entry['plan_name']}' {existing_how}"
+        )
+    return allowance
+
+
 def estimate_contribution(
     term: str,
     counts: dict,
@@ -249,6 +315,7 @@ def estimate_contribution(
             "development_type": term,
             "contribution": None,
             "why_not": OTHER_DEVELOPMENT,
+            "readings_relied_on": cite_all(["unlisted_use_gets_no_rate"]),
             "listed_development_types": [e["plan_name"] for e in DEVELOPMENT_TYPE_RATES.values()],
         }
 
@@ -261,11 +328,25 @@ def estimate_contribution(
             "hierarchy. If Council classifies it differently the rate changes — retail is "
             "the highest non-residential rate in the plan, so this is worth confirming."
         )
+        mapped = lep_term_for(term)
+        if mapped:
+            result["word_read_as"] = interpretation(mapped)
     if entry.get("note"):
         result["what_to_know"] = entry["note"]
 
     units, described = _units(entry, counts)
     if units is None:
+        nil = _nil_at_any_size(term, entry, catchment, existing_use, existing_counts)
+        if nil:
+            readings.append("allowance_same_floor_area")
+            result["contribution"] = None
+            result["rate_per_unit"] = _rates(entry, catchment)
+            result["net_contribution"] = nil.pop("net")
+            result["existing_development_allowance"] = nil
+            if not catchment:
+                result["catchment"] = CATCHMENT_NOTE
+            result["readings_relied_on"] = cite_all(readings)
+            return result
         if readings:
             result["readings_relied_on"] = cite_all(readings)
         return {

@@ -44,6 +44,7 @@ from lismore_da_mcp.data.contributions import (  # noqa: E402
     DEVELOPMENT_TYPE_RATES,
     INFRASTRUCTURE_RATES,
     KNOWN_TABLE_DISCREPANCIES,
+    ROW_EXCLUSIONS,
     SECTION_64_CHARGES,
     UNCARRIED_TABLE_E2_ROWS,
 )
@@ -426,6 +427,123 @@ class TestTheSameUseIsNotAssumedToHaveBuiltNothing:
         }))[0].text
         contribution = json.loads(text)["parts"]["section_7_11_contributions"]
         assert contribution["net_contribution"]["urban"] == 2814.22
+
+
+class TestEverydayWordsReachTheRow:
+    """ROADMAP.md T2. `check_permissibility` read "hairdresser" as business
+    premises while this answered "not listed in Table E2 — ask Council"."""
+
+    @pytest.mark.parametrize("word,expected", [
+        ("hairdresser", "business_or_office_premises"),
+        ("hair salon", "business_or_office_premises"),
+        ("hairdressing salon", "business_or_office_premises"),
+        ("barber", "business_or_office_premises"),
+        ("barbershop", "business_or_office_premises"),
+        ("barber shop", "business_or_office_premises"),
+        ("beauty salon", "business_or_office_premises"),
+        ("dry cleaner", "business_or_office_premises"),
+        ("funeral home", "business_or_office_premises"),
+        ("bottle shop", "retail_premises"),
+        ("garden centre", "retail_premises"),
+        ("market", "retail_premises"),
+        ("warehouse", "industry"),
+        ("factory", "industry"),
+        ("motel", "tourist_accommodation"),
+        ("bnb", "tourist_accommodation"),
+        ("granny flat", "secondary_dwelling"),
+        # Named in the tourist row's own label.
+        ("caravan park", "tourist_accommodation"),
+        ("camping grounds", "tourist_accommodation"),
+        ("eco-tourist facility", "tourist_accommodation"),
+    ])
+    def test_resolves(self, word, expected):
+        assert resolve_development_type(word)[0] == expected
+
+    @pytest.mark.parametrize("word", [
+        "gym", "medical centre", "vehicle repair station", "mechanic", "storage premises",
+        "tattoo studio", "childcare centre", "place of public worship", "",
+    ])
+    def test_a_use_with_no_row_still_gets_none(self, word):
+        assert resolve_development_type(word) == (None, None)
+
+    def test_a_use_the_plan_takes_out_of_its_parents_row_is_not_charged_at_it(self):
+        """The LEP makes a residential care facility seniors housing; Table E2
+        note D excludes it from that row."""
+        assert resolve_development_type("seniors housing")[0] == "seniors_housing"
+        assert resolve_development_type("residential care facility") == (None, None)
+        for term in ROW_EXCLUSIONS:
+            assert resolve_development_type(term) == (None, None)
+
+    def test_every_row_reached_agrees_with_permissibility_on_the_word(self):
+        """Same word, same LEP term, in both tools."""
+        result = estimate_contribution("hair salon", {"gross_floor_area_m2": 60}, "urban")
+        assert result["contribution"]["urban"] == 2828.41
+        assert "business premises" in result["word_read_as"]
+        assert "not the LEP's words" in result["word_read_as"]
+        named = estimate_contribution("hairdresser", {"gross_floor_area_m2": 60}, "urban")
+        assert "names it" in named["word_read_as"]
+
+    def test_no_figure_says_council_has_charged_such_uses(self):
+        result = estimate_contribution("vehicle repair station", {"gross_floor_area_m2": 90})
+        assert result["contribution"] is None
+        cited = {r["id"]: r for r in result["readings_relied_on"]}
+        assert "DA 2024/337" in cited["unlisted_use_gets_no_rate"]["if_council_disagrees"]
+
+
+class TestNilAtAnySize:
+    """ROADMAP.md T2. In all five consents where the previous use's rate was no
+    lower than the new one's, Council charged nil — and without a floor area the
+    tool gave no figure."""
+
+    @pytest.mark.parametrize("new,old", [
+        ("restaurant or cafe", "shop"),       # DA 2025/30
+        ("cafe", "shop"),                     # DA 2025/38
+        ("food and drink premises", "pub"),   # DA 2025/42
+        ("barbershop", "shop"),               # DA 2026/15
+        ("beauty salon", "shop"),             # DA 2024/291
+    ])
+    def test_nil_without_a_floor_area(self, new, old):
+        result = estimate_contribution(new, {}, "urban", existing_use=old)
+        assert result["net_contribution"] == {"urban": 0.0}
+        allowance = result["existing_development_allowance"]
+        assert allowance["effect"].startswith("Nil, if the new use has no more gross floor area")
+        assert "existing_gross_floor_area_m2" in allowance["if_it_is_bigger"]
+        assert "lodge the evidence" in allowance["what_you_must_do"]
+        assert "allowance_same_floor_area" in {r["id"] for r in result["readings_relied_on"]}
+
+    def test_a_step_up_in_rate_is_not_nil(self):
+        result = estimate_contribution("cafe", {}, "urban", existing_use="office")
+        assert "net_contribution" not in result
+        assert "Supply" in result["why_not"]
+
+    def test_a_different_base_is_not_compared(self):
+        """Dwellings and floor area have no common unit to compare rates in."""
+        result = estimate_contribution("office", {}, "urban", existing_use="dwelling house")
+        assert "net_contribution" not in result
+
+    def test_the_same_use_is_not_nil(self):
+        """T1: for the same use the question is what is being added."""
+        assert "net_contribution" not in estimate_contribution("pub", {}, "urban", existing_use="pub")
+
+    def test_a_stated_previous_size_needs_the_new_one(self):
+        result = estimate_contribution(
+            "cafe", {}, "urban", existing_use="shop", existing_counts={"gross_floor_area_m2": 0})
+        assert "net_contribution" not in result
+
+    def test_it_reaches_the_budget_with_the_assumption(self):
+        result = estimate_total_cost(0, development_type="barbershop", catchment="urban",
+                                     existing_use="shop", involves_building_work=False)
+        assert result["budget_at_least"] == 395.00
+        assert "section_7_11_contributions" in result["what_that_covers"]
+        assert "same floor area" in (
+            result["parts"]["section_7_11_contributions"]["what_this_total_assumes"])
+
+    def test_nil_everywhere_needs_no_catchment(self):
+        result = estimate_total_cost(0, development_type="cafe", existing_use="shop")
+        part = result["parts"]["section_7_11_contributions"]
+        assert set(part["net_contribution"].values()) == {0.0}
+        assert "not_added_to_total" not in part
+        assert "section_7_11_contributions" in result["what_that_covers"]
 
 
 class TestTheNoWorksFee:
