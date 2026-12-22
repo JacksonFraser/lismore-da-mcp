@@ -263,7 +263,8 @@ def check_da_readiness(arguments: dict):
         response["questions_that_change_the_approvals_list"] = result["approval_questions"]
 
     response["not_checked_here"] = [
-        "Whether the plans are drawn to scale, legible, and consistent with the SEE. Council "
+        "Whether the plans are drawn to scale, legible, and consistent with the SEE, or whether "
+        "your reports assessed the hours and patron numbers you are applying for. Council "
         "rejects on this and nothing here can open a file.",
         "The cost of the application — calculate_da_fees composes the lodgement fee and the "
         "Section 7.11 contribution, which is usually the far larger number.",

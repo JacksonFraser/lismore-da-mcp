@@ -476,6 +476,45 @@ class TestReferralsChangeMoreThanTheDocuments:
             ["asbestos everywhere"]
 
 
+class TestAVenueIsToldWhatItIsJudgedOn:
+    """ROADMAP.md T9 and T10. The one refusal in the tracker sample is a small bar
+    with live music whose documents did not agree with each other."""
+
+    @pytest.mark.parametrize("use", [
+        "small bar", "Small bar with live music", "pub", "wine bar", "function centre",
+        "cafe with live music", "nightclub"])
+    def test_a_venue_gets_all_three(self, call, use):
+        said = [f["finding"] for f in findings(check(call, proposed_use=use))]
+        for check_ in data.VENUE_CHECKS:
+            assert check_["finding"] in said
+
+    @pytest.mark.parametrize("use", ["cafe", "sushi bar", "brow bar", "barber shop", "warehouse",
+                                     "publishing office"])
+    def test_other_businesses_do_not(self, call, use):
+        said = str(findings(check(call, proposed_use=use)))
+        assert "noise management plan" not in said
+
+    def test_the_old_noise_standard_is_not_given_as_the_test(self):
+        noise = next(c for c in data.VENUE_CHECKS if "noise criteria" in c["finding"])
+        assert "no longer be relied on" in noise["why"]
+        summary = (ROOT / "documents/business/nsw-licensed-venue-sound-rules-summary.txt")
+        assert "ceased to have effect from 1 July 2024" in summary.read_text()
+
+    def test_practice_is_labelled_as_practice(self):
+        plans = data.VENUE_CHECKS[0]
+        assert "not a rule" in plans["source"]
+
+    def test_a_small_bar_reaches_a_document_list(self, call):
+        result = check(call, proposed_use="small bar", development_type="small bar")
+        assert "Acoustic report" in str(result)
+
+    @pytest.mark.parametrize("use,kind,said", [
+        ("cafe", "change of use", True), ("dwelling house", "dwelling", False)])
+    def test_documents_must_agree_is_for_a_business(self, call, use, kind, said):
+        result = check(call, proposed_use=use, development_type=kind, zone_code="R1")
+        assert (data.DOCUMENTS_MUST_AGREE["finding"] in str(findings(result))) is said
+
+
 class TestTheAddressIsShownBack:
     def test_the_matched_address_is_reported_with_the_zone(self, call):
         """A zone read off the wrong property flows straight into a

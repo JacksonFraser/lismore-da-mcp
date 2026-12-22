@@ -37,7 +37,14 @@ from lismore_da_mcp.approvals import relevant as relevant_approvals
 from lismore_da_mcp.data.approvals import APPROVALS
 from lismore_da_mcp.data.checklists import DA_CHECKLISTS, UNIVERSAL_DOCUMENTS
 from lismore_da_mcp.data.flood import LEP_FLOOD_CLAUSES
-from lismore_da_mcp.data.readiness import DUTY_PLANNER_QUESTIONS, REJECTION_GROUNDS, STATUTORY_CONTENT
+from lismore_da_mcp.data.readiness import (
+    DOCUMENTS_MUST_AGREE,
+    DUTY_PLANNER_QUESTIONS,
+    REJECTION_GROUNDS,
+    STATUTORY_CONTENT,
+    VENUE_CHECKS,
+    VENUE_WORDS,
+)
 from lismore_da_mcp.data.referrals import CHARACTERISTIC_TRIGGERS, REFERRAL_REQUIREMENTS, is_external
 from lismore_da_mcp.data.zones import ZONES
 from lismore_da_mcp.flood import is_sensitive_or_hazardous
@@ -93,6 +100,12 @@ class Proposal:
     def is_food(self) -> bool:
         use = f"{self.proposed_use} {self.development_type}".lower()
         return any(word in use for word in FOOD_WORDS)
+
+    @property
+    def is_venue(self) -> bool:
+        """Drinking, music or functions — judged on noise and patrons (ROADMAP.md T9)."""
+        use = f"{self.proposed_use} {self.development_type}".lower()
+        return any(re.search(rf"\b{word}s?\b", use) for word in VENUE_WORDS)
 
 
 _PROCESS_WORDS = {canonical_use(term) for term in NOT_A_LAND_USE}
@@ -436,6 +449,16 @@ def _statutory(p: Proposal, approval_names: list[str]) -> list[dict]:
     return findings
 
 
+def _operation(p: Proposal, checklist: str | None) -> list[dict]:
+    """How the business will run, where that is what the application is judged on."""
+    findings = []
+    if p.is_venue:
+        findings += [{"severity": "confirm_before_lodging", **check} for check in VENUE_CHECKS]
+    if p.is_venue or checklist in ("commercial", "change_of_use", "industrial"):
+        findings.append({"severity": "confirm_before_lodging", **DOCUMENTS_MUST_AGREE})
+    return findings
+
+
 def _suggested_description(p: Proposal) -> str:
     """A description of development built from what the applicant actually said."""
     use = p.proposed_use or "[the use]"
@@ -725,6 +748,7 @@ def assess(p: Proposal, has_parking_shortfall: bool | None = None) -> dict:
 
     documents = document_gap(required, p.documents_prepared)
     findings = _permissibility(p) + _statutory(p, approval_names) + _site(p)
+    findings += _operation(p, checklist)
 
     # One finding carrying the list, rather than one finding per document. The
     # reasoning is identical for every entry, and repeating it fifteen times

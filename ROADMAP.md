@@ -686,7 +686,26 @@ its output rather than a claim. What had to be learned:
 
 Run it quarterly beside `verify_against_council.py` (E2). **Cost:** a day.
 
-### T9 — Give licensed and live-music venues their own requirements · **HIGH**
+### T9 — Give licensed and live-music venues their own requirements · **DONE 2026-12-22**
+
+> **Landed, with one part turned round.** The item asked for the Liquor & Gaming Standard Noise
+> Condition to be fetched and named as the standard to meet. **That would now mislead.** Since
+> 1 July 2024, decibel limits such as LA10, music hours and noise limiter conditions in a development
+> consent have had no effect at licensed premises (NSW Government page, updated 7 September 2026).
+> What Council assesses a *new* application against is not stated in anything read, so
+> `check_da_readiness` tells the applicant to ask Council in writing before paying for the report.
+>
+> - `VENUE_CHECKS`: plan of management and noise management plan (labelled practice, from one
+>   application); the noise criteria question; BCA class and fire safety before the lease.
+> - `Proposal.is_venue` reads the applicant's words. "Bar" alone does not trigger it: a sushi bar
+>   and a brow bar are not venues.
+> - "Small bar", an LEP term, reached no document checklist at all. It and nine other venue words do.
+>
+> **Left open:** a page or officer saying what a new venue is assessed against, and the refusal
+> reasons for DA 2026/24. Both are Duty Planner questions. `2026/24` is in the tracker fixture and
+> not yet in the scenario suites.
+
+**Original entry:**
 
 **The evidence.** The one refusal in the sample, DA 2026/24 (a change of use from restaurant to a
 small bar with live music, CBD laneway, refused June 2026). Council's reasons are not published —
@@ -740,7 +759,13 @@ around December 2026).
 **Cost:** half a day, plus the source fetch. Add `2026/24` to the scenario suites as the licensed
 venue case — neither suite has one that ends in refusal.
 
-### T10 — Say out loud that the documents have to agree with each other · **MED**
+### T10 — Say out loud that the documents have to agree with each other · **DONE 2026-12-22**
+
+> **Landed** as `DOCUMENTS_MUST_AGREE`, on every business proposal, and a line in
+> `not_checked_here`. `generate_see_draft` already took the hours and patron numbers once and wrote
+> them everywhere, so nothing changed there.
+
+**Original entry:**
 
 **The evidence.** In the same application, the SEE proposed live music Thursday and Friday
 5–11pm and Saturday and Sunday 12–11pm, for about 120 patrons; the acoustic report assessed

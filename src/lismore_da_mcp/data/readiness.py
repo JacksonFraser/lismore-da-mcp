@@ -449,3 +449,73 @@ HOW_TO_USE_THE_SESSION = [
     "For anything larger than a fitout, book a pre-lodgement meeting instead — it is a longer, "
     "paid, formal session and the drop-in is not a substitute for it.",
 ]
+
+# ---------------------------------------------------------------------------
+# Venues, and documents that have to agree (ROADMAP.md T9, T10)
+# ---------------------------------------------------------------------------
+
+# Matched as whole words on the applicant's own description, because half of these
+# are not LEP terms. "bar" is left out: it is a sushi bar and a brow bar too.
+VENUE_WORDS = (
+    "small bar", "wine bar", "cocktail bar", "pub", "tavern", "nightclub", "night club",
+    "registered club", "function centre", "wedding venue", "entertainment facility",
+    "live music", "music venue", "live entertainment",
+)
+
+# Read off one application's own lodged documents: a small bar with live music,
+# refused in June 2026 (DA 2026/24). Council's reasons are not published, so
+# nothing here says why it was refused.
+VENUE_CHECKS = [
+    {
+        "finding": "Have a plan of management and a noise management plan ready for a venue like "
+                   "this.",
+        "why": "Common practice for bars and live music rather than something the DCP lists. The "
+               "acoustic report lodged with a 2026 Lismore small bar application recommended a "
+               "noise management plan, and none was among the documents lodged.",
+        "source": "Practice, not a rule: one application on Council's public DA Tracker",
+        "do_this": "Plan of management: hours, patron numbers, security, how people arrive and "
+                   "leave, and who neighbours call. Noise management plan: when music plays, who "
+                   "checks the level and how, and what happens after a complaint. Ask the Duty "
+                   "Planner whether Council wants both.",
+    },
+    {
+        "finding": "Ask Council in writing which noise criteria the acoustic report must meet, "
+                   "before you pay for the report.",
+        "why": "The usual one, the Liquor & Gaming NSW 'LA10' condition, can no longer be relied "
+               "on as the answer: since 1 July 2024 decibel limits, music hours and noise "
+               "limiter conditions in a development consent have had no effect at licensed "
+               "premises. Soundproofing, building design and patron capacity conditions still "
+               "apply. What Council assesses a new application against is not stated in anything "
+               "read here.",
+        "source": "documents/business/nsw-licensed-venue-sound-rules-summary.txt (NSW "
+                  "Government page, updated 7 September 2026)",
+        "do_this": "Have the report assess the hours, days and patron numbers you are applying "
+                   "for, at the nearest home and at any tenancy above or beside. If it finds the "
+                   "limit is exceeded, change the proposal or the building before lodging: a "
+                   "report that shows a problem is evidence against the application.",
+    },
+    {
+        "finding": "Settle the building classification and fire safety for a venue before you "
+                   "commit to the lease.",
+        "why": "A room where people gather can be classified differently from a shop or "
+               "restaurant under the BCA, and the upgrades that follow can cost more than the "
+               "fitout. An annual fire safety statement for the building as it is now does not "
+               "answer it.",
+        "source": "get_da_checklist (change_of_use): BCA compliance assessment and fire safety "
+                  "upgrade report",
+        "do_this": "Ask a building certifier what class the venue would be at your patron "
+                   "numbers, and what it would take to get there.",
+    },
+]
+
+DOCUMENTS_MUST_AGREE = {
+    "finding": "The hours, days and patron numbers must be the same in every document you lodge.",
+    "why": "A specialist report assesses only what its author was told. In one 2026 Lismore "
+           "application the SEE asked for music on four days until 11pm and the acoustic report "
+           "assessed three, ending earlier. A document that asks for more than its own evidence "
+           "supports is one Council can refuse on.",
+    "source": "One application on Council's public DA Tracker; nothing here can open your files",
+    "do_this": "Write the hours, days, staff and patron numbers down once, then check the SEE, "
+               "the plan of management and each report against them. Read each report's "
+               "assumptions and its conclusion, and look for unfilled [placeholders].",
+}
