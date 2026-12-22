@@ -1048,10 +1048,11 @@ with T7.
 > - **A middle and a slow case need eight.** Three pubs took 42, 70 and 700 days, and "three in four within 700" is
 >   arithmetic, not advice. Fewer get their shortest and longest.
 >
-> **Not done: the conditions preview, the information requests and who was notified.** They are on each application's
-> page and in its notice. 218 decided changes of use and refusals are worth reading. The notices are typed text, they
-> go back to at least 2018, and those from 2025 have a heading over each condition. Read them in the tracker's own
-> page and keep only the headings, so that no name leaves the browser.
+> **Not done: the conditions preview, the information requests and who was notified.** They are on each
+> application's page and in its notice. 218 decided changes of use and refusals are worth reading, and 11 of them
+> have been. The notices are typed text, they go back to at least 2018, and those from 2025 have a heading over
+> each condition. Read them in the tracker's own page and keep only the headings, so that no name leaves the
+> browser.
 
 
 **The evidence.** Across 15 business consents the conditions repeat almost word for word: a Flood
