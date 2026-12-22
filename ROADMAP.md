@@ -1254,6 +1254,10 @@ the two PII tools.
 >   so the answer says to fall back to the text.
 > - **Nothing typed is cut.** A use over 80 characters or an address over 120 is refused for the page.
 >   What the page leaves out is counted on it ("5 more in the full brief").
+> - **Claude has to be told to hand it over** (2026-12-22). Asked on a phone for "a one-page PDF brief",
+>   it made its own page instead. The tool description, `format`, both results and the server
+>   instructions now say to give the applicant this file as it is. Only a real session shows whether
+>   that is enough.
 > - Five questions gained an `on_paper` wording, because "last used as X" is an instruction to
 >   whoever is reading the screen, not something to print.
 
