@@ -1685,7 +1685,16 @@ passed the finite check and came back as `Infinity`, which is not valid JSON.
 > fields of the SEE declare 5,000. Refused with the limit named, never cut short. The HTTP app refuses
 > a body over 256KB before holding it. The limits are not in the schemas, which every client loads.
 
-### R2 — Decide what kind of business it is once · **HIGH**
+### R2 — Decide what kind of business it is once · **DONE 2026-12-22**
+
+> **Landed.** `data/activities.py` holds the words and `activities.does()` is the only reader, matching
+> whole words after taking out names that mislead ("nail bar"). Approvals, readiness, the flood clause
+> and the SEE draft all ask it. The SEE draft also stops stating that no amplified music is proposed
+> for a café or restaurant: nobody had told it so, and it is now for the applicant to say.
+>
+> **Left open.** These words still do not all reach an LEP term: `check_permissibility` cannot place a
+> "pizza shop". Which food use it is (a restaurant or a take away) depends on whether people eat
+> there, so it is a question to ask, not a synonym to add.
 
 **The evidence.** `FOOD_WORDS`, `ALCOHOL_WORDS`, `TRADE_WASTE_WORDS`, `VENUE_WORDS` and
 `SENSITIVE_OR_HAZARDOUS_WORDS` sit in different modules, and most match by substring. Asked on

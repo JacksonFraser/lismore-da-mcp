@@ -8,41 +8,9 @@ is stated — the inverse of how permissibility or a fee figure is handled, wher
 a confident wrong answer is the danger.
 """
 
+from lismore_da_mcp.activities import does
 from lismore_da_mcp.data.approvals import APPROVALS, BY_ACTIVITY, SEQUENCE, TIMING
 from lismore_da_mcp.data.observed import OBSERVED_CONDITIONS, SOURCE
-
-# Words in a proposed use that imply food handling. Kept broad on purpose: a
-# business that turns out not to handle food loses nothing by reading the food
-# entries, and "we only do coffee" is still a food business under the Food Act.
-FOOD_WORDS = (
-    "cafe", "café", "restaurant", "take away", "takeaway", "food", "bakery", "baker",
-    "kitchen", "caterer", "catering", "pub", "hotel", "bar", "brewery", "distillery",
-    "butcher", "deli", "grocer", "juice", "coffee", "ice cream", "patisserie",
-    "canteen", "kiosk", "brewpub", "winery", "cellar door",
-)
-
-# Trades that discharge something other than domestic sewage without handling
-# food, matching `liquid_trade_waste`'s own `triggered_by`. The butcher is
-# already caught by FOOD_WORDS.
-TRADE_WASTE_WORDS = (
-    "hairdresser", "hairdressing", "salon", "barber", "beauty", "nail",
-    "mechanic", "motor repair", "vehicle repair", "panel beater", "smash repair",
-    "car wash", "carwash", "laundry", "laundrette", "launderette", "dry clean",
-    "dental", "dentist", "veterinary", "vet clinic", "photographic",
-)
-
-ALCOHOL_WORDS = (
-    "pub", "hotel", "bar", "brewery", "distillery", "winery", "cellar door", "bottle shop",
-    "liquor", "tavern", "club", "brewpub",
-)
-
-# Uses where a licensed venue is plausible but not implied. A restaurant may or
-# may not serve alcohol, and guessing either way is worse than asking.
-MAYBE_ALCOHOL_WORDS = ("restaurant", "cafe", "café", "bistro", "function")
-
-
-def _matches(text: str, words) -> bool:
-    return any(word in text for word in words)
 
 
 def relevant(proposed_use: str = "", building_work: bool | None = None,
@@ -56,23 +24,22 @@ def relevant(proposed_use: str = "", building_work: bool | None = None,
     supplied it — an unresolved trigger still gets its approval listed, marked
     as conditional, rather than dropped.
     """
-    use = (proposed_use or "").lower().strip()
     selected: set[str] = set(BY_ACTIVITY["any_commercial"])
     unresolved: list[dict] = []
 
-    is_food = _matches(use, FOOD_WORDS)
+    is_food = does("food", proposed_use)
     if is_food:
         selected.update(BY_ACTIVITY["food"])
-    elif _matches(use, TRADE_WASTE_WORDS):
+    elif does("trade_waste", proposed_use):
         # Not a food business, but still discharging trade waste — which is what
         # `liquid_trade_waste` says it is triggered by. Same over-listing rule as
         # everything else here: a wrongly-included approval costs a sentence of
         # reading and a missing one costs weeks.
         selected.update(BY_ACTIVITY["trade_waste"])
 
-    if serves_alcohol is True or (serves_alcohol is None and _matches(use, ALCOHOL_WORDS)):
+    if serves_alcohol is True or (serves_alcohol is None and does("alcohol", proposed_use)):
         selected.update(BY_ACTIVITY["alcohol"])
-    elif serves_alcohol is None and _matches(use, MAYBE_ALCOHOL_WORDS):
+    elif serves_alcohol is None and does("alcohol_maybe", proposed_use):
         selected.update(BY_ACTIVITY["alcohol"])
         unresolved.append({
             "question": "Will the business serve alcohol?",

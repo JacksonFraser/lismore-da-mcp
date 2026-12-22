@@ -32,7 +32,8 @@ legible at the scale printed.
 import re
 from dataclasses import dataclass, field
 
-from lismore_da_mcp.approvals import FOOD_WORDS, conditions_to_expect
+from lismore_da_mcp.activities import does
+from lismore_da_mcp.approvals import conditions_to_expect
 from lismore_da_mcp.approvals import relevant as relevant_approvals
 from lismore_da_mcp.data.approvals import APPROVALS
 from lismore_da_mcp.data.checklists import DA_CHECKLISTS, UNIVERSAL_DOCUMENTS
@@ -43,7 +44,6 @@ from lismore_da_mcp.data.readiness import (
     REJECTION_GROUNDS,
     STATUTORY_CONTENT,
     VENUE_CHECKS,
-    VENUE_WORDS,
 )
 from lismore_da_mcp.data.referrals import CHARACTERISTIC_TRIGGERS, REFERRAL_REQUIREMENTS, is_external
 from lismore_da_mcp.data.zones import ZONES
@@ -98,14 +98,12 @@ class Proposal:
 
     @property
     def is_food(self) -> bool:
-        use = f"{self.proposed_use} {self.development_type}".lower()
-        return any(word in use for word in FOOD_WORDS)
+        return does("food", self.proposed_use, self.development_type)
 
     @property
     def is_venue(self) -> bool:
         """Drinking, music or functions — judged on noise and patrons (ROADMAP.md T9)."""
-        use = f"{self.proposed_use} {self.development_type}".lower()
-        return any(re.search(rf"\b{word}s?\b", use) for word in VENUE_WORDS)
+        return does("venue", self.proposed_use, self.development_type)
 
 
 _PROCESS_WORDS = {canonical_use(term) for term in NOT_A_LAND_USE}

@@ -25,6 +25,7 @@ consent, not a design standard, and a proposal can satisfy every figure in
 Chapter 8 and still fail it. So both come back together, always.
 """
 
+from lismore_da_mcp.activities import does
 from lismore_da_mcp.data.flood import (
     AREA_ALIASES,
     AREA_NOT_INFERABLE,
@@ -304,18 +305,6 @@ def _requirements(control: dict):
     return list(control["requirements"])
 
 
-# The cl 5.22(5) categories, in the words an applicant uses. Kept broad on the
-# same principle as `approvals.py`: over-listing costs a paragraph of reading,
-# and missing one costs a use that is caught by a clause nobody mentioned.
-SENSITIVE_OR_HAZARDOUS_WORDS = (
-    "child", "day care", "daycare", "preschool", "pre-school", "school",
-    "educational", "education", "boarding house", "caravan park", "camping",
-    "hostel", "seniors", "aged care", "nursing", "hospital", "health services",
-    "correctional", "detention", "eco-tourist", "group home", "respite",
-    "emergency services", "evacuation", "hazardous", "offensive",
-)
-
-
 def is_sensitive_or_hazardous(term: str) -> bool:
     """Is this the kind of use LEP cl 5.22 calls sensitive and hazardous?
 
@@ -324,8 +313,7 @@ def is_sensitive_or_hazardous(term: str) -> bool:
     across all of them — a childcare centre is 'commercial' to the DCP and
     sensitive to the LEP.
     """
-    text = (term or "").lower()
-    return any(word in text for word in SENSITIVE_OR_HAZARDOUS_WORDS)
+    return does("sensitive_or_hazardous", term)
 
 
 def requirements(development_type: str, flood_area: str | None = None,

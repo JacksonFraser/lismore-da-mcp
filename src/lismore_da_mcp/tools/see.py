@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from mcp.types import BlobResourceContents, EmbeddedResource, TextContent
 
+from lismore_da_mcp.activities import does
 from lismore_da_mcp.config import DOCS_DIR, PUBLIC_MODE, SEE_TEMPLATE_PATH
 from lismore_da_mcp.data.parking import PARKING_RATES
 from lismore_da_mcp.data.see_templates import SEE_TEMPLATES
@@ -348,11 +349,9 @@ def generate_see_draft(arguments: dict):
     # The prose below varies on these rather than re-testing the same substrings
     # at each use, which is how "cafe" came to be checked four separate ways and
     # how an accented "café" slipped past all of them.
-    proposed_use_lower = proposed_use.lower().strip().replace("é", "e")
     in_cbd = zone_code == "E2"
     internal_only = development_type in ("change_of_use", "fitout")
-    is_food_premises = any(w in proposed_use_lower for w in ("cafe", "restaurant"))
-    generates_food_waste = is_food_premises or "food" in proposed_use_lower
+    is_food_premises = does("food", proposed_use)
 
     # Permissibility from the shared classifier, so this draft and
     # check_permissibility can't disagree about the same land use
@@ -540,13 +539,13 @@ def generate_see_draft(arguments: dict):
     5.3 Noise and Amenity
     ---------------------
     The proposed hours of operation ({hours}) are consistent with
-    the commercial character of the area. {"No amplified music or entertainment is proposed." if is_food_premises else ""}
+    the commercial character of the area. [APPLICANT TO STATE WHETHER ANY MUSIC OR ENTERTAINMENT IS PROPOSED]
 
-    Noise impacts will be limited to {"normal cafe/restaurant operations including customer conversation and kitchen equipment" if is_food_premises else "normal business operations"}.
+    Noise impacts will be limited to {"normal food premises operations including customer conversation and kitchen equipment" if is_food_premises else "normal business operations"}.
 
     5.4 Waste Management
     --------------------
-    {"Food waste and general waste will be stored in appropriate bins within the premises and collected by a licensed waste contractor." if generates_food_waste else "Waste will be managed in accordance with Council requirements."}
+    {"Food waste and general waste will be stored in appropriate bins within the premises and collected by a licensed waste contractor." if is_food_premises else "Waste will be managed in accordance with Council requirements."}
 
     5.5 Stormwater and Drainage
     ---------------------------
