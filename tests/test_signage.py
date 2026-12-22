@@ -11,6 +11,7 @@ as with the parking rates every standard is stored verbatim and
 `TestStandardsAreInTheDCP` is the real guarantee.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -212,6 +213,35 @@ class TestTheHeritageRefusalPoint:
         result = call("get_signage_requirements", {
             "sign_type": "billboard", "zone_code": "MU1"})
         assert result["where_it_can_go"]["prohibited"] is False
+
+
+class TestTheComplyingHeadlineCarriesItsCondition:
+    """ROADMAP.md T6. Both pylons on Council's record went by DA, and both were
+    told "a CDC, not a DA"."""
+
+    @pytest.mark.parametrize("sign", ["pylon", "projecting wall sign"])
+    def test_the_condition_is_where_the_reader_stops(self, call, sign):
+        answer = call("get_signage_requirements", {
+            "sign_type": sign, "is_heritage": False})["do_you_need_an_application"]
+        assert answer["pathway"] == "complying"
+        assert "if it meets the SEPP" in answer["label"]
+        assert "otherwise a DA" in answer["label"]
+
+    def test_a_pylon_is_told_what_council_did(self, call):
+        note = call("get_signage_requirements", {"sign_type": "pylon"})["what_to_watch"]
+        cases = json.loads((Path(__file__).parent / "fixtures/tracker_cases.json").read_text())
+        pylons = {k.rsplit("/", 1)[0]: v["council"] for k, v in cases["cases"].items()
+                  if v["inputs"].get("sign_type") == "pylon"}
+        assert pylons
+        for number, council in pylons.items():
+            assert f"DA {number}" in note
+            assert "Consent" in council["determination"]
+            assert council["days"] < 35
+        assert "not a rule" in note
+
+    def test_the_list_says_the_same(self, call):
+        pathways = call("list_signage_types", {})["by_approval_pathway"]
+        assert any("complying" in p and "otherwise a DA" in p for p in pathways)
 
 
 class TestHeritageReachesThePathway:

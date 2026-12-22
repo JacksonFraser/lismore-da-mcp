@@ -633,7 +633,15 @@ information-request pause, which is what a landlord actually waits through.
 
 **Cost:** two hours once T8 exists.
 
-### T6 — The signage headline should carry its own condition · **MED**
+### T6 — The signage headline should carry its own condition · **DONE 2026-12-22**
+
+> **Landed.** The headline is "Complying Development (a CDC) if it meets the SEPP's criteria, which
+> are not checked here — otherwise a DA", in both signage tools. A pylon also says both of Council's
+> went by DA, with the DA numbers. **Not done:** a separate line for illuminated signs, which would
+> need an argument no caller has a reason to pass and a rule two signs cannot support. The exempt
+> headline is unchanged: nothing in the sample contradicts it.
+
+**Original entry:**
 
 **The evidence.** Both pylons in the sample, 6m and 5m and illuminated (2024/272, 2024/313), went
 by DA; the tool's headline for each was "Complying Development — a CDC, not a DA". The DCP says a
