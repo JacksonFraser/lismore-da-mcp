@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from lismore_da_mcp.registry import registered
+from lismore_da_mcp.registry import read_sent_as_text, registered
 from lismore_da_mcp.server import TOOL_SCHEMAS, TOOLS, ZONES, validate_arguments
 
 TOOL_NAMES = sorted(t.name for t in TOOLS)
@@ -167,6 +167,36 @@ class TestTypeValidation:
             "end_page": 1,
         })
         assert error and "start_page expects integer" in error["error"]
+
+    @pytest.mark.parametrize("sent,held", [
+        ("800", 800), (" 800 ", 800), ("62.5", 62.5), ("0", 0), ("-5", -5)])
+    def test_a_number_sent_as_text_is_the_number(self, sent, held):
+        """What a client sends for an argument its copy of the tool list does not have."""
+        got = read_sent_as_text("prepare_prelodgement_brief", {"weekly_rent": sent})["weekly_rent"]
+        assert got == held and not isinstance(got, str)
+
+    @pytest.mark.parametrize("sent", ["$800", "1,000", "1e5", "800 a week", "", "nan", "Infinity", "8" * 30, "٨٠٠"])
+    def test_anything_that_has_to_be_read_is_still_refused(self, call, sent):
+        assert read_sent_as_text("prepare_prelodgement_brief", {"weekly_rent": sent})["weekly_rent"] == sent
+        assert "wrong type" in call("prepare_prelodgement_brief", {"proposed_use": "cafe", "weekly_rent": sent})["error"]
+
+    def test_a_part_number_is_not_a_whole_one(self):
+        assert read_sent_as_text("check_da_readiness", {"seats": "2.5"})["seats"] == "2.5"
+
+    def test_yes_no_and_lists_too_and_words_are_left_alone(self):
+        got = read_sent_as_text("check_da_readiness", {
+            "contravenes_development_standard": "false", "documents_prepared": '["site plan", "SEE"]',
+            "proposed_use": "800"})
+        assert got == {"contravenes_development_standard": False, "documents_prepared": ["site plan", "SEE"],
+                       "proposed_use": "800"}
+        assert read_sent_as_text("check_da_readiness", {"documents_prepared": "[site plan"}) == {
+            "documents_prepared": "[site plan"}
+
+    def test_the_same_answer_either_way_and_the_same_limits(self, call):
+        as_text, as_number = (call("prepare_prelodgement_brief", {"proposed_use": "cafe", "weekly_rent": rent})
+                              for rent in ("800", 800))
+        assert "$800 a week" in as_text and as_text == as_number
+        assert "at least 1" in call("prepare_prelodgement_brief", {"proposed_use": "cafe", "weekly_rent": "-5"})["error"]
 
     def test_array_argument_accepts_a_list(self):
         assert validate_arguments(

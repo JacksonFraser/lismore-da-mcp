@@ -116,11 +116,17 @@ Adding a tool means writing the function and updating the tool table in `README.
 **`validate_arguments()` is the only gate on arguments** — the SDK does not validate. It rejects
 unknown arguments, missing/empty required ones, wrong types (including array elements), non-finite
 numbers, values outside `minimum`/`maximum`, and anything over the size limits, which apply whether
-or not a schema states them (`DEFAULT_MAX_LENGTH`; free text declares its own `maxLength`). Values are refused, never coerced or clamped.
+or not a schema states them (`DEFAULT_MAX_LENGTH`; free text declares its own `maxLength`). Values are refused, never
+read out of a phrase or clamped.
 Every numeric property declares a `minimum` (a test enforces it), because the dangerous values are
 well-typed: a negative floor area is a valid float that silently shrinks a total.
 `_ENFORCED_KEYWORDS` is the set of schema keywords the gate honours, and a test fails on any other —
 **to use a new keyword in a schema, teach `validate_arguments` to enforce it first.**
+
+**Text that is exactly a number, a yes or no or a list is unwrapped before the gate**
+(`read_sent_as_text()`), because a client with an old copy of the tool list sends a new argument as
+text. `"800"` is 800. `"$800"` and `"1,000"` are still refused. What a caller with an old copy has to
+know goes in a *result*, which always arrives fresh.
 
 **Known aliases are renamed before the gate, and only known ones.** `resolve_aliases()` runs first
 in `call_tool` and renames the spellings callers use (`floor_area`, `cost_of_works`, `zone`,

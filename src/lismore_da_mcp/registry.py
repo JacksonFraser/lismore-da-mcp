@@ -18,6 +18,7 @@ iteration.
 
 import json
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -237,6 +238,41 @@ def resolve_aliases(name: str, arguments: dict) -> tuple[dict, dict | None]:
     return resolved, None
 
 
+# "800" and "-3.5", and nothing that would have to be read: not "$800", "1,000" or "1e5".
+_PLAIN_NUMBER = re.compile(r"-?[0-9]{1,15}(\.[0-9]{1,10})?")
+
+
+def read_sent_as_text(name: str, arguments: dict) -> dict:
+    """Unwrap a number, a yes or no, or a list of phrases that arrived as text.
+
+    Clients keep a copy of the tool list, and one that has not been told about an argument
+    sends it as text whatever it holds. `weekly_rent` was refused that way on the day it
+    went live. "800" is the same value as 800, so nothing is guessed: text that is not
+    exactly one of these is left alone, and `validate_arguments` refuses it as before.
+    """
+    registration = _REGISTRY.get(name)
+    properties = registration.schema["properties"] if registration else {}
+    return {key: _unwrapped(properties.get(key, {}).get("type"), value) if isinstance(value, str) else value
+            for key, value in arguments.items()}
+
+
+def _unwrapped(expected: str | None, text: str):
+    said = text.strip()
+    if expected in ("number", "integer") and _PLAIN_NUMBER.fullmatch(said):
+        if "." not in said:
+            return int(said)
+        return float(said) if expected == "number" else text
+    if expected == "boolean" and said.lower() in ("true", "false"):
+        return said.lower() == "true"
+    if expected == "array" and said.startswith("["):
+        try:
+            held = json.loads(said)
+        except ValueError:
+            return text
+        return held if isinstance(held, list) else text
+    return text
+
+
 def oversized(arguments: dict) -> dict | None:
     """Refuse a call whose arguments are too big to look at, before anything reads them.
 
@@ -334,8 +370,8 @@ def _wrong_type(schema: dict, arguments: dict) -> dict | None:
     return {
         "error": "Argument(s) of the wrong type: " + "; ".join(wrong_type),
         "note": (
-            "Values are not coerced. Send the argument in the type the schema "
-            "declares — a number must be a number, not a string containing one."
+            "Send the argument in the type the schema declares: 800, not '$800' or '1,000'. "
+            "Nothing is read out of a phrase, because a wrong figure looks like an answer."
         ),
     }
 

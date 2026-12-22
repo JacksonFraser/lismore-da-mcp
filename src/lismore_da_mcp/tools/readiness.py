@@ -451,7 +451,9 @@ def prepare_prelodgement_brief(arguments: dict):
 
 FOR_ONE_PAGE = ("Note for the assistant, not part of the brief: if they want one page, a PDF or something to "
                 "print, call this again with format 'pdf' and give them the file it returns as it is. Do "
-                "not lay this text out as a page of your own.")
+                "not lay this text out as a page of your own. If they are looking at a lease, send "
+                "weekly_rent, in dollars, to price the wait. Both work even where your copy of this tool "
+                "does not list them.")
 
 
 def _before_you_sign(p: Proposal, weekly_rent: float | None) -> list[str]:
