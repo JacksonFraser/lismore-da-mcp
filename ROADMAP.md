@@ -94,12 +94,13 @@ business. One item per branch and pull request, as *How to work through this* sa
 |---|---|---|
 | 1 | T2 | A hair salon, a barber and other everyday trades get a contribution figure, and shop → barber is answered *nil* without needing a floor area |
 | 2 | T4 | A business on the floodplain is told to expect a Flood Evacuation Plan |
-| 3 | T3 | Water and sewer charges are given per equivalent tenement, with what Council has actually assessed |
-| 4 | T6 | A pylon sign is no longer headlined as "not a DA" when both real ones needed one |
-| 5 | T10, then T9 | A venue is told its documents have to agree, and what a licensed or live-music use is judged on |
-| 6 | T5 | The timeline shows how long real business DAs took |
-| 7 | T7, A5 | Lot/DP lookup where an address fails; a one-page printable brief |
-| 8 | U1 – U3 | Site history, precedents and the lease-stage check. Each needs a fresh harvest of the tracker first |
+| 3 | T11 | A CBD or South Lismore change of use is told Council's current policy may waive its contributions altogether. Found while sourcing T3, and the largest dollar error for this audience |
+| 4 | T3 | Water and sewer charges are given per equivalent tenement, with what Council has actually assessed |
+| 5 | T6 | A pylon sign is no longer headlined as "not a DA" when both real ones needed one |
+| 6 | T10, then T9 | A venue is told its documents have to agree, and what a licensed or live-music use is judged on |
+| 7 | T5 | The timeline shows how long real business DAs took |
+| 8 | T7, A5 | Lot/DP lookup where an address fails; a one-page printable brief |
+| 9 | U1 – U3 | Site history, precedents and the lease-stage check. Each needs a fresh harvest of the tracker first |
 
 Not on the list because they are not code: B2 (a planner's hour), and *The distribution track*.
 
@@ -559,6 +560,11 @@ Pub → pub at 10m² → $804.07 (unchanged). **Cost:** an hour.
 > **Landed.** Graded against Council's decisions, Section 7.11 goes from 1 match in 14 to **6**, with
 > no wrong figure: the five new ones are the five changes of use the evidence below lists, now
 > answered *nil* as Council answered them.
+>
+> **How much that proves.** Four of the five were decided while Council's contribution discount
+> policy for CBD changes of use was in force (T11), which would have made them nil on its own. DA
+> 2026/15 was decided in the gap between its versions, so it is the one that tests the section 2.7
+> allowance by itself.
 >
 > - **One path for words.** `contributions._resolve` reads the word through `lep_term_for()` and walks
 >   `ancestors()` to the nearest Table E2 row. Hairdresser, barber, dry cleaner, warehouse, factory,
