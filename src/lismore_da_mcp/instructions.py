@@ -18,8 +18,8 @@ the statutory term matters.
 
 START HERE unless the question is already narrow: prepare_prelodgement_brief
 needs only proposed_use (add property_address), runs steps 2-7 below at once,
-and returns a printable brief for Council's free Duty Planner drop-in. The
-narrow tools are for follow-ups.
+and returns a brief for Council's free Duty Planner drop-in (format "pdf": one
+page to print). The narrow tools are for follow-ups.
 
 TYPICAL ORDER OF WORK
 1. Does the work need consent? Decks, fences, sheds and carports are often

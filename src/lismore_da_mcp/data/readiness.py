@@ -201,7 +201,9 @@ REJECTION_WINDOW = {
 # refused. Ordered by what it costs to leave unresolved, because the Duty
 # Planner session is fifteen minutes and this list is longer than that.
 #
-# `applies` is prose for the reader; `readiness.py` decides applicability. No
+# `applies` is prose for the reader; `readiness.py` decides applicability. `on_paper`
+# is `ask_it_as` worded for the printed page, where the blanks are filled in and nothing
+# else explains the question (`brief.py`). No
 # logic lives in this module.
 DUTY_PLANNER_QUESTIONS = [
     {
@@ -221,6 +223,8 @@ DUTY_PLANNER_QUESTIONS = [
         "applies": "Any change of use or fitout of existing premises.",
         "ask_it_as": "Here is the existing approved use and here is what I want to do. Is this "
                      "exempt or complying development, or does it need a DA?",
+        "on_paper": "The approved use is {existing} and the new use would be {proposed}. Is that "
+                    "exempt or complying development, or does it need a DA?",
     },
     {
         "key": "cbd_boundary",
@@ -236,6 +240,8 @@ DUTY_PLANNER_QUESTIONS = [
                                    "not the same line, so it cannot be inferred from the zone.",
         "applies": "Any non-residential proposal where the parking requirement matters.",
         "ask_it_as": "Is this address inside the CBD boundary on Map 1 of DCP Chapter 7?",
+        "on_paper": "Is this address inside the CBD on Map 1 of DCP Chapter 7, which sets the parking "
+                    "rate?",
     },
     {
         "key": "nimbin_precinct",
@@ -325,6 +331,8 @@ DUTY_PLANNER_QUESTIONS = [
         "applies": "Any change of use of an existing building.",
         "ask_it_as": "Is this address inside the Policy 11.3.3 area, is that version still "
                      "current, and does my change of use qualify?",
+        "on_paper": "Is this address inside the area of Council Policy 11.3.3, which can waive "
+                    "contributions? Is that version current, and does my change of use qualify?",
     },
     {
         "key": "contribution_catchment",
@@ -359,6 +367,8 @@ DUTY_PLANNER_QUESTIONS = [
         "applies": "Any change of use where the previous use generated demand of its own.",
         "ask_it_as": "The premises was last used as X. What evidence do you need for the section "
                      "2.7 allowance for the existing development?",
+        "on_paper": "The premises was last used as {existing}. What evidence do you need for the "
+                    "section 2.7 allowance for the existing development?",
     },
     {
         "key": "integrated_development",
@@ -430,6 +440,8 @@ DUTY_PLANNER_QUESTIONS = [
         "applies": "Any fitout that adds enclosed floor area within existing premises.",
         "ask_it_as": "The fitout adds Xm² of enclosed floor area inside the tenancy. Is that "
                      "charged under the Section 7.11 plan?",
+        "on_paper": "The fitout adds {blank}m² of enclosed floor area inside the tenancy. Is that "
+                    "charged under the Section 7.11 plan?",
     },
     {
         "key": "commercial_design_precinct",
