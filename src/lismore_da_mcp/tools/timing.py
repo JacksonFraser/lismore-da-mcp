@@ -6,7 +6,14 @@ from mcp.types import TextContent
 
 from lismore_da_mcp.data.timing import OBSERVED_TURNAROUND
 from lismore_da_mcp.registry import tool
-from lismore_da_mcp.timing import assessment_period, information_request, levers, the_clock
+from lismore_da_mcp.timing import (
+    assessment_period,
+    changes_of_use,
+    information_request,
+    levers,
+    rent_while_waiting,
+    the_clock,
+)
 
 
 @tool(
@@ -17,6 +24,7 @@ from lismore_da_mcp.timing import assessment_period, information_request, levers
         'is_integrated': {'type': 'boolean', 'description': 'Optional. Whether the development is integrated development, meaning it also needs an approval from another agency under one of the Acts listed in EP&A Act section 4.46. Makes the period 60 days. check_referrals indicates whether a proposal is likely to trigger this.'},
         'requires_concurrence': {'type': 'boolean', 'description': "Optional. Whether the development requires another authority's concurrence. Makes the period 60 days."},
         'is_state_significant': {'type': 'boolean', 'description': 'Optional. Whether the development is State significant development. Makes the period 90 days.'},
+        'weekly_rent': {'type': 'number', 'description': "Optional. The rent in dollars a week, to work out what a business pays while Council decides.", 'minimum': 1},
         'is_crown': {'type': 'boolean', 'description': 'Optional. Whether this is a Crown development application. The period is 70 days.'},
     },
     required=[],
@@ -36,10 +44,14 @@ def get_assessment_timeline(arguments: dict):
         "read_this_first": period.pop("what_this_period_actually_is")["plain"],
         **period,
         "how_long_business_das_have_taken": OBSERVED_TURNAROUND,
+        "how_long_changes_of_use_have_taken": changes_of_use(),
         "the_clock": the_clock(),
         "if_council_asks_for_more_information": information_request(),
         "what_you_control": levers(),
     }
+
+    if arguments.get("weekly_rent"):
+        response["rent_while_you_wait"] = rent_while_waiting(arguments["weekly_rent"])
 
     response["no_date_is_calculated"] = (
         "This deliberately does not turn the period into a calendar date. The count runs from "

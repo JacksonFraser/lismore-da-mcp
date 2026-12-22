@@ -22,9 +22,8 @@ from dataclasses import dataclass, field
 
 from lismore_da_mcp.activities import kinds
 from lismore_da_mcp.data.site_history import APPLICATIONS
-from lismore_da_mcp.site_history import Site, long_date, number
+from lismore_da_mcp.site_history import CHANGE_OF_USE, Site, long_date, number
 
-_CHANGE = re.compile(r"\bchang\w*\s+(?:of|the|in)\s+(?:the\s+)?use\b", re.I)
 _USE_AS = re.compile(r"\buse\s+(?:of\s+)?(?:the\s+|part\s+|shops?\s+|an?\s+|unit\s+)[^.;]*?(?<!well )\bas\b", re.I)
 # What follows describes the fitout, the building or the neighbour, and not the use.
 _THE_REST = re.compile(r"\b(?:with|and associated|associated|ancillary|adjacent|existing|approved|incorporating|"
@@ -65,7 +64,7 @@ class Consent:
 def approved_uses(what: str) -> list[str]:
     """The uses a description says were approved: what it was changed *to*, in its words."""
     found = []
-    pieces = _CHANGE.split(what)
+    pieces = CHANGE_OF_USE.split(what)
     for piece in pieces[1:]:
         before, to, after = re.sub(r"\bfrom\b.*?(?=\bto\b)", "", piece, count=1, flags=re.I).partition(" to ")
         if to and len(before) < 160:
@@ -166,6 +165,29 @@ def find(proposed_use: str, site: Site | None) -> Consent | None:
         later=later,
         others=[r["da"] for r, _, _ in same[1:]],
     )
+
+
+def refusals(proposed_use: str, site: Site | None) -> list[dict]:
+    """Refusals here of any part of what is proposed, newest first.
+
+    Wider than `find`, because it costs less to be wrong: "a small bar was refused here" is
+    worth reading before opening a cafe and small bar, on the lot next door too. Not one that
+    Council approved later.
+    """
+    if not site:
+        return []
+    proposed, asked_units = kinds(proposed_use), units_named(site.asked)
+    approved = find(proposed_use, site)
+    found = []
+    for da in site.found:
+        r = APPLICATIONS[da]
+        units = _units_of(r)
+        if (r["outcome"] == "refused"
+                and set(proposed) & {kind for use in approved_uses(r["what"]) for kind in kinds(use)}
+                and not (asked_units and units and not asked_units & units)
+                and not (approved and approved.approved > r["decided"])):
+            found.append(r)
+    return sorted(found, key=lambda r: r["decided"], reverse=True)
 
 
 def _consent(da: str) -> str:

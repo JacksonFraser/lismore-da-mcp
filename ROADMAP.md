@@ -100,7 +100,9 @@ business. One item per branch and pull request, as *How to work through this* sa
 | 6 | T10, then T9 | A venue is told its documents have to agree, and what a licensed or live-music use is judged on |
 | 7 | T5 | The timeline shows how long real business DAs took |
 | 8 | A5, then T7 | A one-page printable brief (done); Lot/DP lookup where an address fails |
-| 9 | U1 – U3 | Site history (done), precedents and the lease-stage check |
+| 9 | U1, then U3 | Site history (done); what to settle before signing a lease, with the rent paid while waiting (done) |
+| 10 | R9 | The draft statement stops claiming things nobody checked, like a parking shortfall that "complies" |
+| 11 | U2 | What Council did with applications like mine. Needs far more notices read than the sixteen so far |
 
 Not on the list because they are not code: B2 (a planner's hour), and *The distribution track*.
 
@@ -1052,7 +1054,25 @@ answer "not enough precedent" below three matches rather than generalising from 
 **Cost:** two days on top of U1's snapshot. Condition headings need a light parser over notice
 text. Only headings go into the snapshot, never the notice itself.
 
-### U3 — The lease-stage check, with the cost of waiting · **MED**
+### U3 — The lease-stage check, with the cost of waiting · **DONE 2026-12-22**
+
+> **Landed** as a *Before you sign a lease* section at the top of the text brief (`lease.py`) and an
+> optional `weekly_rent` on the brief and on `get_assessment_timeline`.
+>
+> - **Done before U2 and R9.** U2 needs hundreds of notices opened by hand to say anything safe. R9 is a
+>   wrong answer, but only on the local server: the public one does not offer the draft.
+> - **The wait is counted off U1's records, for changes of use alone**, because that is what a tenant
+>   lodges: 22 since 1 July 2024, middle 64 days, three in four within 132. T5's 33 business DAs of
+>   every kind gave 62 and 101. The middle agrees; **the slow case is a month longer**, and that is the
+>   one to budget rent for. Going back to July 2022 (45 of them) gives much the same: 69 and 133.
+> - **It moves with the snapshot.** Nothing is transcribed, so the next harvest updates it.
+> - **A refusal of any part of the proposal is said here**, where `earlier_consent.find` asks only about
+>   an approval of all of it. Missing a refusal costs more than mentioning one that turns out not to matter.
+> - **Not on the printed page.** What the landlord is asking is not for Council's counter. The PDF's
+>   answer carries it beside the page.
+> - It does not appear for a home, a sign, a subdivision or a demolition, unless a rent is given.
+
+**Original entry:**
 
 **The evidence.** A business's real decision point is signing the lease, not lodging the DA —
 and `get_assessment_timeline` tells it the 40-day statutory period while the observed median for
@@ -1840,6 +1860,25 @@ thousand tokens of the caller's context, most of it not about their question.
 **The fix.** With no topic, return the headings and the few answers that always matter, and say which
 topic to ask for. It changes what tools say, so it needs a scenario run read by a person, not only a
 diff. Not started for that reason.
+
+### R9 — The draft statement claims things nobody checked · **NEXT**
+
+**The evidence.** Read while planning U3. `see/draft.py` writes these whatever was found, in a document
+that goes to Council over the applicant's name:
+
+- "The site is located within the Lismore CBD", for every zone, a farm at Tregeagle included.
+- "The proposal is consistent with the relevant provisions of Lismore DCP" under a parking section that
+  has just found it several spaces short.
+- "No draft EPIs affect this application", "The proposal complies with the EP&A Regulation 2021" and
+  "Noise impacts will be limited to normal business operations", for a bar with live music too.
+
+**The fix.** Each statement rests on what an earlier section found, or is left to the applicant in
+brackets, as R8 did for permission. A test drafts a proposal with a shortfall, one outside the CBD and a
+venue, and fails on a claim its own sections do not support.
+
+**Cost:** half a day. Local server only, so nobody on the public one has been given this text.
+
+---
 
 ### R8 — The SEE draft contradicted itself about permission · **DONE 2026-12-22**
 

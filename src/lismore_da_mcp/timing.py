@@ -12,6 +12,10 @@ paid. Producing "your DA will be determined on 14 October" from a submission
 date would be inventing the one number a business would most like to have.
 """
 
+import math
+from statistics import median
+
+from lismore_da_mcp.data.site_history import READ_ON
 from lismore_da_mcp.data.timing import (
     ASSESSMENT_PERIODS,
     CLOCK_START,
@@ -21,6 +25,7 @@ from lismore_da_mcp.data.timing import (
     WHAT_THE_APPLICANT_CONTROLS,
     WHAT_THE_PERIOD_ACTUALLY_IS,
 )
+from lismore_da_mcp.site_history import days_to_decide_changes_of_use, long_date
 
 # Which of the s91 periods a proposal falls into. Checked longest-first,
 # because a proposal can be several of these at once — integrated development
@@ -74,6 +79,49 @@ def assessment_period(is_designated: bool | None = None,
             "development."
         )
     return result
+
+
+# As long as OBSERVED_TURNAROUND looks back, so the two can be compared.
+_SINCE = "2024-07-01"
+
+
+def changes_of_use() -> dict:
+    """How long Council took over real changes of use, which is what most tenants lodge."""
+    days = days_to_decide_changes_of_use(_SINCE)
+    return {
+        "DAs": len(days),
+        "median_days": round(median(days)),
+        # The day by which three in four had been decided, not a figure between two of them.
+        "three_quarters_decided_within_days": days[math.ceil(len(days) * 0.75) - 1],
+        "longest_days": days[-1],
+        "window": f"Changes of use lodged since {long_date(_SINCE)} and decided, on the streets read for "
+                  f"site_history, read {long_date(READ_ON)} on Council's public DA Tracker",
+    }
+
+
+def rent_while_waiting(weekly_rent: float) -> dict:
+    """What a wait like those costs in rent. A spread, like the days it comes from, and no date."""
+    seen = changes_of_use()
+    middle, slow = seen["median_days"], seen["three_quarters_decided_within_days"]
+    return {
+        "weekly_rent": weekly_rent,
+        "a_middling_wait": {"days": middle, "weeks": round(middle / 7), "rent": _rent(weekly_rent, middle)},
+        "a_slow_one": {"days": slow, "weeks": round(slow / 7), "rent": _rent(weekly_rent, slow)},
+        "based_on": seen["window"],
+        "in_short": (f"At ${weekly_rent:,.0f} a week, about ${_rent(weekly_rent, middle):,} in rent while Council "
+                     f"decides, or about ${_rent(weekly_rent, slow):,} if it is slow. Of {seen['DAs']} real changes "
+                     f"of use, the middle one took {middle} days and about one in four took more than {slow}."),
+        "what_it_leaves_out": NOT_IN_THE_WAIT,
+    }
+
+
+NOT_IN_THE_WAIT = ("That is from lodging to a decision only. Getting the documents ready comes before it. The "
+                   "building approval, the fitout and the Occupation Certificate come after it.")
+
+
+def _rent(weekly: float, days: int) -> int:
+    """To the nearest $100: the days behind it are not known any better than that."""
+    return round(weekly * days / 7 / 100) * 100
 
 
 def the_clock() -> dict:
