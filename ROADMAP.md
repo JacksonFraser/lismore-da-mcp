@@ -1731,7 +1731,13 @@ is returned as a success: the result's `is_error` flag is never set.
 **The fix.** One boundary around the handler: a plain answer naming the tool and the next step, the
 exception's type and place in the log and never its message, and `is_error` on every refusal.
 
-### R5 — Move the SEE draft out of its handler, and make the layers a test · **MED**
+### R5 — Move the SEE draft out of its handler, and make the layers a test · **DONE 2026-12-22**
+
+> **Landed.** The draft and its four sections are `see/draft.py`; the handler is one line. Checked by
+> drafting 1,944 combinations of use, zone, work and constraints before and after: every one is the
+> same to the character. `tests/test_layers.py` holds the import rules, including imports inside
+> functions, allows the one existing cycle (search and its index) and no other, and keeps the MCP
+> SDK's types out of everything below the tools.
 
 **The evidence.** "Handlers format; they do not compute" is the rule, and `generate_see_draft` is a
 322-line handler in an 888-line tool module that works out parking, flood and heritage sections
