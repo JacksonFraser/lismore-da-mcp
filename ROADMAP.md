@@ -106,6 +106,25 @@ Not on the list because they are not code: B2 (a planner's hour), and *The distr
 
 ---
 
+### After it: the architecture, set 2026-12-22
+
+A read of the whole application after items 1 to 7 merged. **The layering is sound and is not the
+problem**: `data/` imports nothing above it, no domain module imports a tool, and no tool imports
+another. What the read found is in *Phase R* below — places where the design allows a wrong answer,
+an outage or an unverifiable deploy, each measured first.
+
+| Order | Item | What it fixes |
+|---|---|---|
+| 1 | R1 | One oversized request can hold up the public server for everyone |
+| 2 | R2 | "What kind of business is this" is decided by separate word lists, and a pizza shop is not a food business to any of them |
+| 3 | R3 | A merge can put untested code live, and nothing says which version is running |
+| 4 | R4 | A tool that fails says nothing useful to the caller, and can write an applicant's address to the log |
+| 5 | R5 | The largest handler computes instead of formatting, and nothing stops the layers from mixing |
+| 6 | R6 | Facts that go stale are remembered in prose, not checked |
+| 7 | R7 | Some answers are 40,000 characters long |
+
+---
+
 ## The decision this roadmap cannot make
 
 **What shape should reach a business?** The work below is worth doing on any answer, so it is not
@@ -1643,6 +1662,93 @@ in the SEE tools. That turns the synonym gaps into data instead of anecdote.
 **Do not implement this by relaxing `record_tool_call()`'s signature.** The whole point of the
 current design is that the function *cannot* be handed applicant data. Add an explicitly
 allowlisted second path with its own test asserting the allowlist, or leave it alone.
+
+---
+
+# Phase R — The architecture
+
+> **Added 2026-12-22**, from reading the application as a whole rather than one answer at a time.
+> *Deliberately not doing* rules out more transport, dispatch or SDK work "unless something is
+> broken". R1, R3 and R4 qualify on that test: each was reproduced before it was written down.
+
+### R1 — Bound every input at the one gate · **DONE 2026-12-22**
+
+**The evidence.** Every argument was checked for type and sign and none for size, on an open,
+unauthenticated endpoint running as a single small instance. A 100KB `land_use` held
+`check_permissibility` for 3 seconds of CPU and was echoed back twice in a 200KB answer. The same
+text in `search_dcp` had not finished after 12 seconds. The rate limiter allows 30 of those a minute
+per address, and Python runs one at a time, so one caller could stall everyone. A cost of `1e308`
+passed the finite check and came back as `Infinity`, which is not valid JSON.
+
+> **Landed.** Limits in `registry.py`, applied whether or not a schema states one: 500 characters a
+> string, 100 items an array, 10 billion a number, 50,000 characters a call. The three free-text
+> fields of the SEE declare 5,000. Refused with the limit named, never cut short. The HTTP app refuses
+> a body over 256KB before holding it. The limits are not in the schemas, which every client loads.
+
+### R2 — Decide what kind of business it is once · **HIGH**
+
+**The evidence.** `FOOD_WORDS`, `ALCOHOL_WORDS`, `TRADE_WASTE_WORDS`, `VENUE_WORDS` and
+`SENSITIVE_OR_HAZARDOUS_WORDS` sit in different modules, and most match by substring. Asked on
+2026-12-22: a **pizza shop, a burger joint, a fish and chip shop and a supermarket are not food
+businesses**, so none is told to register with Council or about trade waste. A **barber shop** is
+told to register as a food business and get a liquor licence, because "barber" contains "bar"; so is
+a public hall, because "public" contains "pub". Every tool that names a use already reads it through
+`lep_term_for()`; the activity question never got the same treatment.
+
+**The fix.** One module that answers *food, alcohol, trade waste, venue, sensitive* for a described
+use, matching whole words, and every caller reading from it. A test that no other module keeps such
+a list.
+
+### R3 — Deploy the commit that was tested, and be able to see it · **HIGH**
+
+**The evidence.** The deploy job says a red build cannot reach the public endpoint. It can: the call
+to Render names no commit, so Render builds whatever `main` is at that moment. Two merges close
+together deploy the second on the first one's passing tests, and it happened on 2026-12-22: seven
+merges in a minute, and the newest commit's own deploy job was cancelled by an older one's. Nothing
+the live server returns says which commit it is, so the deploy cannot check. And the deployed dependencies are ranges resolved
+at build time, separately from the ones CI resolved, so production can run a PyMuPDF or MCP release
+no test has seen.
+
+**The fix.** Name the tested commit in the deploy, skip it if `main` has moved on, serve the running
+commit, check it after the deploy, and pin the dependencies CI and Render share.
+
+### R4 — Give failures a boundary · **MED**
+
+**The evidence.** A handler that raises reaches the caller as "Internal server error" and nothing
+else. The SDK logs the traceback with the exception's message, which can quote an argument, so the
+rule that applicant data never reaches a log line holds only while nothing fails. And a refused call
+is returned as a success: the result's `is_error` flag is never set.
+
+**The fix.** One boundary around the handler: a plain answer naming the tool and the next step, the
+exception's type and place in the log and never its message, and `is_error` on every refusal.
+
+### R5 — Move the SEE draft out of its handler, and make the layers a test · **MED**
+
+**The evidence.** "Handlers format; they do not compute" is the rule, and `generate_see_draft` is a
+322-line handler in an 888-line tool module that works out parking, flood and heritage sections
+itself. The layering is only a convention. It holds today by care.
+
+**The fix.** Move the draft to `see/`, unchanged to the character, and add a test that reads the
+imports and fails on one that goes up a layer.
+
+### R6 — A register of what goes stale · **MED**
+
+**The evidence.** The fee schedule has `schedule_status()`. Nothing else does: the Section 64 index
+factor, Rous County Council's charge (from a draft), Policy 11.3.3 (revised three times in four
+years), the turnaround snapshot and the licensed venue rules are dated in prose, in five files.
+
+**The fix.** One list of dated facts, each with where it came from and when to look again, checked
+on the schedule the document verifier already runs on.
+
+### R7 — Smaller answers · **LOW**
+
+**The evidence.** `get_residential_standards` and `get_commercial_requirements` return about 40,000
+characters when called with no topic, and `get_heritage_requirements` 34,000. Each is several
+thousand tokens of the caller's context, most of it not about their question.
+
+**The fix.** With no topic, return the headings and the few answers that always matter, and say which
+topic to ask for. It changes what tools say, so it needs a scenario run read by a person, not only a
+diff. Not started for that reason.
 
 ---
 

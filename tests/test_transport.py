@@ -17,8 +17,10 @@ class TestHttpApp:
 
     def test_exposes_health_and_mcp_routes(self):
         app = transport.build_http_app()
-        # The rate limiter wraps the Starlette app.
-        inner = getattr(app, "app", app)
+        # The rate and body limits wrap the Starlette app.
+        inner = app
+        while not hasattr(inner, "routes"):
+            inner = inner.app
         paths = {getattr(r, "path", None) for r in inner.routes}
         assert "/health" in paths
         assert any(p and p.startswith("/mcp") for p in paths)

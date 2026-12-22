@@ -108,7 +108,8 @@ Adding a tool means writing the function and updating the tool table in `README.
 
 **`validate_arguments()` is the only gate on arguments** — the SDK does not validate. It rejects
 unknown arguments, missing/empty required ones, wrong types (including array elements), non-finite
-numbers, and values outside `minimum`/`maximum`. Values are refused, never coerced or clamped.
+numbers, values outside `minimum`/`maximum`, and anything over the size limits, which apply whether
+or not a schema states them (`DEFAULT_MAX_LENGTH`; free text declares its own `maxLength`). Values are refused, never coerced or clamped.
 Every numeric property declares a `minimum` (a test enforces it), because the dangerous values are
 well-typed: a negative floor area is a valid float that silently shrinks a total.
 `_ENFORCED_KEYWORDS` is the set of schema keywords the gate honours, and a test fails on any other —

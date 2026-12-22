@@ -20,6 +20,55 @@ from lismore_da_mcp.observability import (
 )
 
 
+class _BodyLimitMiddleware:
+    """Refuse a request body over a limit instead of holding it in memory.
+
+    The registry bounds arguments (`registry.oversized`), but only once the whole
+    body has been read and parsed. Nothing sent here is a document, so a large body
+    is never a real call. The declared length is checked first; a body sent without
+    one is counted as it arrives.
+    """
+
+    def __init__(self, app, max_bytes: int = 256 * 1024):
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        declared = dict(scope.get("headers") or []).get(b"content-length", b"0")
+        if declared.isdigit() and int(declared) > self.max_bytes:
+            await self._refuse(send)
+            return
+
+        # Read here and replayed, so an undeclared body that is too long is refused
+        # before the app has started an answer.
+        messages, received = [], 0
+        while True:
+            message = await receive()
+            messages.append(message)
+            if message["type"] != "http.request":
+                break
+            received += len(message.get("body", b""))
+            if received > self.max_bytes:
+                await self._refuse(send)
+                return
+            if not message.get("more_body", False):
+                break
+
+        async def replay():
+            return messages.pop(0) if messages else await receive()
+
+        await self.app(scope, replay, send)
+
+    async def _refuse(self, send):
+        await send({"type": "http.response.start", "status": 413,
+                    "headers": [(b"content-type", b"text/plain")]})
+        await send({"type": "http.response.body", "body": b"Request body too large"})
+
+
 async def run():
     """Run the MCP server over stdio (local, single-user — used by .mcp.json)."""
     configure_logging()
@@ -152,7 +201,7 @@ def build_http_app():
         ],
         lifespan=lifespan,
     )
-    return _RateLimitMiddleware(app, proxy_hops=trusted_proxy_hops())
+    return _RateLimitMiddleware(_BodyLimitMiddleware(app), proxy_hops=trusted_proxy_hops())
 
 
 def trusted_proxy_hops() -> int:

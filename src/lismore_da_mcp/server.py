@@ -61,6 +61,7 @@ from lismore_da_mcp.observability import (
 from lismore_da_mcp.registry import (
     local_only_refusal,
     mcp_tools,
+    oversized,
     registered,
     resolve_aliases,
     validate_arguments,
@@ -147,7 +148,9 @@ async def call_tool(name: str, arguments: dict) -> list[types.ContentBlock]:
 
         # Known aliases first (ROADMAP.md A1), so the gate below sees only the
         # tool's own names and refuses everything else exactly as before.
-        arguments, argument_error = resolve_aliases(name, arguments)
+        argument_error = oversized(arguments)
+        if not argument_error:
+            arguments, argument_error = resolve_aliases(name, arguments)
         argument_error = argument_error or validate_arguments(name, arguments)
         if argument_error:
             outcome[0] = OUTCOME_INVALID_ARGUMENTS
