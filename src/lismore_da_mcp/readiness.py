@@ -32,7 +32,7 @@ legible at the scale printed.
 import re
 from dataclasses import dataclass, field
 
-from lismore_da_mcp import earlier_consent
+from lismore_da_mcp import earlier_consent, precedents
 from lismore_da_mcp.activities import does
 from lismore_da_mcp.approvals import conditions_to_expect
 from lismore_da_mcp.approvals import relevant as relevant_approvals
@@ -753,7 +753,7 @@ def _expected_conditions(p: Proposal, checklist: str | None) -> list[dict]:
     """
     if checklist in ("dwelling", "subdivision", "signage", "demolition"):
         return []
-    return [{
+    return _usual_conditions(p) + [{
         "severity": "expect_in_the_consent",
         "finding": f"Expect a condition requiring a {c['condition']}"
                    + ("." if p.flood else ", if the site is on the floodplain."),
@@ -763,6 +763,22 @@ def _expected_conditions(p: Proposal, checklist: str | None) -> list[dict]:
         "source": f"{c['source']}: {', '.join(c['seen_in'])}",
         "do_this": c["do_this"],
     } for c in conditions_to_expect(p.flood)]
+
+
+def _usual_conditions(p: Proposal) -> list[dict]:
+    """The kinds of condition on most approvals for this kind of business, where enough were read."""
+    # The flood evacuation plan has an entry of its own, with what goes in one.
+    usual = [(g, precedents.conditions_in_a_line(g, leave_out=("flood_plan",)))
+             for g in precedents.groups(p.proposed_use)]
+    return [{
+        "severity": "expect_in_the_consent",
+        "finding": f"Conditions Council has put on most approvals like this one ({g.name}): {line}.",
+        "why": "Read off the Notices of Determination. It is what Council has done, not a rule, and the building and "
+               "the site decide a good deal of it.",
+        "source": f"Council's DA Tracker, read {precedents.long_date(precedents.READ_ON)}",
+        "do_this": "Read these before you settle the fitout and the lease. find_precedents says what each one asks "
+                   "of you, and the hours others were given.",
+    } for g, line in usual if line]
 
 
 def assess(p: Proposal, has_parking_shortfall: bool | None = None) -> dict:

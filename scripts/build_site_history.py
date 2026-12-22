@@ -4,16 +4,20 @@
     harvest   Read Council's DA Tracker street by street, then ask it what was lodged on
               each lot. Writes two files into tracker-cache/. Needs the scraping extra.
     build     Turn those files into src/lismore_da_mcp/data/site_history.json. Offline.
+    notices   Read the page and the Notice of Determination of each decided change of use
+              and refusal that has not been read, and add what they say to that file.
 
     python scripts/build_site_history.py harvest
     python scripts/build_site_history.py build --read-on 2026-12-22
+    python scripts/build_site_history.py notices
 
 The public server never reads the tracker. It answers from the committed file and says
 the day it was read, so refresh it and move the date together, and the entry in
 check_dated_facts.py with them.
 
 What goes in the file is public record only: DA number, dates, Council's decision,
-address, description and lot. Never an applicant, an officer or a contact detail, and
+address, description and lot, and of a notice, which kinds of condition it had, the hours
+it allowed and what it charged. Never its wording, an applicant, an officer or a contact detail, and
 no application that is only about somebody's home. `is_business` decides that, and
 `tests/test_site_history.py` holds the committed file to it.
 """
@@ -23,6 +27,7 @@ import asyncio
 import json
 import re
 import sys
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 
@@ -30,6 +35,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from validate_against_tracker import BUSINESS_STREETS, CACHE, CASES_FILE  # noqa: E402
+
+from lismore_da_mcp.data.conditions import ONLY_WHILE_BUILDING, TOPICS  # noqa: E402
 
 OUT = ROOT / "src" / "lismore_da_mcp" / "data" / "site_history.json"
 ROWS, LOTS = CACHE / "site_history_rows.json", CACHE / "site_history_lots.json"
@@ -101,12 +108,13 @@ def businesses(rows: list[dict]) -> list[dict]:
                     and (building(r["address"]) in sites or consent(r["da"]) in consents)]
 
 
-# Hours read off a notice, where the case file only says that there is a condition.
-HOURS = {"2025/38/1": "9am to 5pm on weekdays and 9:30am to 2:30pm on Saturday"}
-
 # ---------------------------------------------------------------------------
 # One row into one record
 # ---------------------------------------------------------------------------
+
+# On an application whose own page has been read: whether Council asked for more information,
+# and whether it told the neighbours. Without them, nobody has looked.
+WHILE_IT_DECIDED = ("asked_for_more", "neighbours_told")
 
 # In order: "Deferred Commencement Consent" and "Surrender of Development Consent" both
 # hold the word that the plain approvals are found by.
@@ -194,7 +202,7 @@ def iso(value: str | None) -> str | None:
     return datetime.strptime(value, "%d/%m/%Y").date().isoformat() if value else None
 
 
-def notice_facts(da: str, case: dict) -> dict:
+def notice_facts(case: dict) -> dict:
     """What tests/fixtures/tracker_cases.json has read off the notice, in a few words."""
     council = case.get("council") or {}
     if not council.get("notice"):
@@ -208,8 +216,89 @@ def notice_facts(da: str, case: dict) -> dict:
     if council.get("flood_evacuation_plan"):
         facts["flood_evacuation_plan"] = True
     if council.get("hours_conditioned"):
-        facts["hours"] = HOURS.get(da) or "limited by a condition"
+        facts["hours"] = "limited by a condition"
     return facts
+
+
+# ---------------------------------------------------------------------------
+# One notice into the kinds of condition it had
+# ---------------------------------------------------------------------------
+
+# What is printed after the last condition: advice, appeal rights and a signature.
+_AFTER_THE_CONDITIONS = re.compile(
+    r"(Reasons? for (the )?(Conditions|Imposing|Decision)|Information (to|for) applicant|Advisory notes?|"
+    r"Right of appeal|Signed on behalf|Before you Dig|General advisory|Dictionary|Notes? to applicant)", re.I)
+_PAGE_FURNITURE = re.compile(r"^DA\d+\.|Page \d+ of \d+|^-\s*\d+\s*-$")
+_NUMBERED = re.compile(r"(\d{1,3})([.)]?)(?:\s+(.*))?")
+
+
+# A covering letter can have a numbered list of its own, ahead of the conditions.
+_THE_REAL_FIRST = re.compile(
+    r"1[.)]?\s+(In granting|The (proposed |approved )?(development|use|proposal|building|operation))", re.I)
+
+
+def _starts(lines: list[str], i: int, reached: int) -> tuple[int, str] | None:
+    """How many numbers on from the last condition this line is, and its words. None where it is not one."""
+    hit = _NUMBERED.fullmatch(lines[i])
+    if not hit:
+        return None
+    ahead, rest = int(hit.group(1)) - reached, hit.group(3) or ""
+    if not rest:
+        # Alone on its line it is a page number, if the condition itself is just below.
+        is_page = any(re.match(rf"{hit.group(1)}[.)]?\s+[A-Z]", line) for line in lines[i + 1:i + 9])
+        return (ahead, rest) if ahead == 1 and not is_page else None
+    if ahead == 1:
+        return (ahead, rest) if hit.group(2) or rest[0].isupper() else None
+    return (ahead, rest) if reached and 1 < ahead < 5 and rest[0].isupper() and len(rest) > 11 else None
+
+
+def conditions_in(text: str) -> list[tuple[str, str]]:
+    """Each numbered condition of a notice, as its heading and what it says.
+
+    Counts up from one, so a list inside a condition, a clause number or a year is not
+    taken for the next. A few missing are stepped over: a number is sometimes run onto the
+    end of a heading, and everything after it would go with it. The last one is cut short,
+    because the advice after it is not a condition and mentions everything.
+    """
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    lines = [line for line in lines if line and not _PAGE_FURNITURE.search(line)]
+    found: list[list[str]] = []
+    inside, reached = False, 0
+    for i, line in enumerate(lines):
+        if 0 < reached < 5 and _THE_REAL_FIRST.match(line):
+            found, inside, reached = [], False, 0
+        start = _starts(lines, i, reached)
+        if start:
+            before = lines[i - 1] if i else ""
+            is_heading = len(before) < 70 and not before.startswith("Reason")
+            if inside and is_heading and found[-1][1].endswith(" " + before):
+                found[-1][1] = found[-1][1].removesuffix(before)
+            found.append([before if is_heading else "", start[1]])
+            inside, reached = True, reached + start[0]
+        elif inside and _AFTER_THE_CONDITIONS.match(line):
+            inside = False
+        elif inside:
+            found[-1][1] += " " + line
+    if found:
+        last = found[-1][1]
+        reason = re.search(r"Reasons?\s*:", last, re.I)
+        found[-1][1] = last[:reason.start() + 350] if reason else last[:900]
+    return [(heading, said) for heading, said in found]
+
+
+def topics_of(text: str) -> list[str]:
+    """The kinds of condition in a notice, by their keys in `data/conditions.py`.
+
+    The first condition is always the list of approved plans, which names people and firms,
+    so it is never looked at.
+    """
+    held = set()
+    for heading, said in conditions_in(text)[1:]:
+        squashed = re.sub(r"\s+", "", unicodedata.normalize("NFKC", f"{heading} {said}")).lower()
+        building_only = re.search(ONLY_WHILE_BUILDING, squashed)
+        held |= {key for key, topic in TOPICS.items()
+                 if re.search(topic["says"], squashed) and not (building_only and key in ("hours", "noise"))}
+    return [key for key in TOPICS if key in held]
 
 
 def record(row: dict, cases: dict) -> dict:
@@ -227,7 +316,7 @@ def record(row: dict, cases: dict) -> dict:
     also = other_addresses(row["description"], row["address"])
     if also:
         out["also_at"] = also
-    notice = notice_facts(row["da"], cases.get(row["da"], {}))
+    notice = notice_facts(cases.get(row["da"], {}))
     if notice:
         out["notice"] = notice
     return out
@@ -252,13 +341,31 @@ def _in_order(da: str) -> list[int]:
     return [int(n) for n in da.split("/")]
 
 
-def snapshot(rows: list[dict], lots: dict, read_on: date, cases: dict) -> dict:
+def add_what_was_read(applications: list[dict], read: dict[str, dict]) -> None:
+    """Put what each page and notice said on its application. What is already known of one stays."""
+    for a in applications:
+        found = read.get(a["da"])
+        if not found:
+            continue
+        a |= {key: found[key] for key in WHILE_IT_DECIDED if key in found}
+        if found.get("notice"):
+            a["notice"] = a.get("notice", {}) | found["notice"]
+
+
+def already_read(applications: list[dict]) -> dict[str, dict]:
+    """What an earlier reading put on them. A notice does not change, so it is read once."""
+    return {a["da"]: {key: a[key] for key in (*WHILE_IT_DECIDED, "notice") if key in a} for a in applications}
+
+
+def snapshot(rows: list[dict], lots: dict, read_on: date, cases: dict, before: dict | None = None) -> dict:
     kept = sorted(businesses(rows), key=lambda r: _in_order(r["da"]))
+    applications = [record(r, cases) for r in kept]
+    add_what_was_read(applications, already_read((before or {}).get("applications", [])))
     return {
         "read_on": read_on.isoformat(),
         "since": SINCE.isoformat(),
         "streets": sorted(STREETS),
-        "applications": [record(r, cases) for r in kept],
+        "applications": applications,
         "lots": by_lot(kept, lots),
     }
 
@@ -316,9 +423,50 @@ async def harvest() -> None:
         await pw.stop()
 
 
+def worth_reading(applications: list[dict]) -> list[dict]:
+    """The decided ones about a new use, and every refusal, that nobody has read yet."""
+    from lismore_da_mcp import precedents, site_history  # noqa: PLC0415
+
+    of_a_kind = {r["da"] for g in precedents.every_group() for r in g.records}
+    return [a for a in applications
+            if a["da"].endswith("/1") and a["decided"] and "asked_for_more" not in a
+            and (a["outcome"] == "refused" or (a["outcome"].startswith("approved") and (
+                a["da"] in of_a_kind or site_history.CHANGE_OF_USE.search(a["what"]))))]
+
+
+def what_a_page_says(detail: str, notices: list[str], outcome: str) -> dict:
+    """Facts only, from an application's page and the text of its notice."""
+    found: dict = {"asked_for_more": "Additional Information Request" in detail,
+                   "neighbours_told": "Adjoining Owner Notification" in detail}
+    held = topics_of("\n".join(notices)) if outcome.startswith("approved") else []
+    if held:
+        found["notice"] = {"conditions": held} | ({"hours": "limited by a condition"} if "hours" in held else {})
+    return found
+
+
+async def notices() -> None:
+    """Add what the notices say. The hours are left for a person to copy out of the notice."""
+    import fitz  # noqa: PLC0415
+    from validate_against_tracker import fetch  # noqa: PLC0415
+
+    data = json.loads(OUT.read_text())
+    wanted = {a["da"]: a for a in worth_reading(data["applications"])}
+    read = {}
+    for da, got in (await fetch(list(wanted))).items():
+        texts = []
+        for doc in got["documents"]:
+            if re.search(r"determination|consent notice|refus", doc["name"], re.I) and "Cover Letter" not in doc["name"]:
+                with fitz.open(CACHE / da.replace("/", "-") / doc["file"]) as pdf:
+                    texts.append("\n".join(page.get_text() for page in pdf))
+        read[da] = what_a_page_says(got["detail"], texts, wanted[da]["outcome"])
+    add_what_was_read(data["applications"], read)
+    write(data)
+    print(f"{len(read)} of {len(wanted)} read")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("mode", choices=["harvest", "build"])
+    parser.add_argument("mode", choices=["harvest", "build", "notices"])
     parser.add_argument("--rows", type=Path, default=ROWS)
     parser.add_argument("--lots", type=Path, default=LOTS)
     parser.add_argument("--read-on", type=date.fromisoformat, default=date.today())
@@ -327,8 +475,12 @@ def main() -> int:
         CACHE.mkdir(exist_ok=True)
         asyncio.run(harvest())
         return 0
+    if args.mode == "notices":
+        asyncio.run(notices())
+        return 0
     data = snapshot(json.loads(args.rows.read_text()), json.loads(args.lots.read_text()), args.read_on,
-                    json.loads(CASES_FILE.read_text())["cases"])
+                    json.loads(CASES_FILE.read_text())["cases"],
+                    json.loads(OUT.read_text()) if OUT.exists() else None)
     write(data)
     print(f"{len(data['applications'])} applications, {len(data['lots'])} lots, "
           f"{OUT.stat().st_size // 1024} KB")

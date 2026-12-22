@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 
 from lismore_da_mcp import addresses, parcels, site_history
+from lismore_da_mcp.data.conditions import TOPICS
+from lismore_da_mcp.data.notices import HOURS, PEOPLE, WHY_REFUSED
 from lismore_da_mcp.data.site_history import APPLICATIONS, LOTS, READ_ON
 from lismore_da_mcp.site_history import history, place
 
@@ -49,10 +51,10 @@ class TestTheCaseItWasBuiltFor:
 
     def test_it_gives_the_hours_and_the_charges(self, maps):
         cafe = next(a for a in history("133 Keen Street, Lismore")["applications"] if a["da"] == "DA 2025/38")
-        assert cafe["the_notice_of_determination"] == {
-            "section_7_11_charged": "nil", "section_64_charged": "nil",
-            "flood_evacuation_plan_required": True,
-            "hours": "9am to 5pm on weekdays and 9:30am to 2:30pm on Saturday"}
+        notice = cafe["the_notice_of_determination"]
+        assert notice["section_7_11_charged"] == notice["section_64_charged"] == "nil"
+        assert notice["hours"] == "9am to 5pm on weekdays and 9:30am to 2:30pm on Saturday"
+        assert {"Food premises", "Trade waste", "Flood evacuation plan"} <= set(notice["conditions"])
 
     def test_the_brief_says_it_too(self, maps, call):
         text = call("prepare_prelodgement_brief", {
@@ -166,12 +168,25 @@ class TestWhatItSays:
 class TestTheFile:
     """It is public, so it holds public record and nothing about a person."""
 
-    FIELDS = {"da", "lodged", "decided", "outcome", "address", "what", "also_at", "notice", "council_says"}
+    FIELDS = {"da", "lodged", "decided", "outcome", "address", "what", "also_at", "notice", "council_says",
+              "asked_for_more", "neighbours_told"}
 
     def test_only_these_fields(self):
         assert {k for a in APPLICATIONS.values() for k in a} <= self.FIELDS
         assert {k for a in APPLICATIONS.values() for k in a.get("notice", {})} == {
-            "section_7_11", "section_64", "hours", "flood_evacuation_plan"}
+            "section_7_11", "section_64", "hours", "flood_evacuation_plan", "conditions"}
+
+    def test_a_condition_is_kept_as_its_kind_and_never_its_words(self):
+        for a in APPLICATIONS.values():
+            assert set(a.get("notice", {}).get("conditions", [])) <= set(TOPICS), a["da"]
+            assert a.get("notice", {}).get("hours", "limited by a condition") == "limited by a condition"
+
+    def test_what_was_copied_by_hand_is_for_the_right_applications(self):
+        for da in HOURS:
+            assert "hours" in APPLICATIONS[da]["notice"]["conditions"], da
+        for da in PEOPLE:
+            assert "limit_on_people" in APPLICATIONS[da]["notice"]["conditions"], da
+        assert {APPLICATIONS[da]["outcome"] for da in WHY_REFUSED} == {"refused"}
 
     def test_nobody_is_named_or_can_be_contacted(self):
         contact = re.compile(r"@|\b0\d ?\d{4} ?\d{4}\b|\b04\d\d ?\d{3} ?\d{3}\b|\b(Mr|Mrs|Ms|Miss|Dr)\b|applicant:|owner:", re.I)

@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass, field
 
 from lismore_da_mcp.activities import kinds
+from lismore_da_mcp.data.notices import HOURS
 from lismore_da_mcp.data.site_history import APPLICATIONS
 from lismore_da_mcp.site_history import CHANGE_OF_USE, Site, long_date, number
 
@@ -116,6 +117,11 @@ def _units_of(record: dict) -> frozenset[int]:
     return units_named(record["address"]) | units_named(record["what"])
 
 
+def _only_for_a_time(r: dict) -> bool:
+    """Whether the consent was to end, by its description or by a condition on it."""
+    return bool(_FOR_A_TIME.search(r["what"])) or "time_limit" in r.get("notice", {}).get("conditions", [])
+
+
 def find(proposed_use: str, site: Site | None) -> Consent | None:
     """The newest consent worth asking about, or None."""
     if not site:
@@ -149,7 +155,7 @@ def find(proposed_use: str, site: Site | None) -> Consent | None:
                 gone.append(units)
             else:
                 later = later or r["da"]
-        if word and _consent(r["da"]) not in given_up and not _FOR_A_TIME.search(r["what"]):
+        if word and _consent(r["da"]) not in given_up and not _only_for_a_time(r):
             same.append((r, word, units))
     if not same:
         return None
@@ -159,7 +165,7 @@ def find(proposed_use: str, site: Site | None) -> Consent | None:
         da=newest["da"], use=word, approved=newest["decided"],
         # "Storage in units 7 and 8 and a depot in 11 and 12" does not say which are asked about.
         units=units if len(kinds(" / ".join(approved_uses(newest["what"])))) < 2 else frozenset(),
-        hours=newest.get("notice", {}).get("hours", ""),
+        hours=HOURS.get(newest["da"]) or newest.get("notice", {}).get("hours", ""),
         changed_by=[r["da"] for r in here if _consent(r["da"]) == _consent(newest["da"]) and r["da"] != newest["da"]
                     and r["outcome"].startswith("approved")],
         later=later,

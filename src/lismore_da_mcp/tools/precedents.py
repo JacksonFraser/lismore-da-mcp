@@ -12,10 +12,10 @@ from lismore_da_mcp.registry import tool
     name='find_precedents',
     description=(
         "What Lismore Council did with other applications for the same kind of business: how many it approved "
-        "and refused since 2011, how long they took, and the latest ones by DA number, address and date, with "
-        "hours and charges where the notice has been read. Use it when somebody asks whether anyone has done "
-        "this before, what usually happens, or how long one like theirs took. Lists what was refused or "
-        "withdrawn first. It is a list of real decisions to read, never a chance of approval. site_history does "
+        "and refused since 2011, how long they took, the conditions it usually set with how many notices had "
+        "each, the hours others were given, why any were refused, and the latest ones by DA number and address. "
+        "Use it when somebody asks whether anyone has done this before, what Council will want, what hours they "
+        "might get, or how long one like theirs took. Lists what was refused or withdrawn first. It is a list of real decisions to read, never a chance of approval. site_history does "
         "the same for one address. From a dated copy of Council's public DA Tracker, so say the date it gives."
     ),
     properties={

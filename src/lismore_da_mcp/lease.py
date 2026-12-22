@@ -12,6 +12,7 @@ What Council will decide, and what the lease says, are for Council and a solicit
 from lismore_da_mcp import earlier_consent, precedents
 from lismore_da_mcp.activities import kinds
 from lismore_da_mcp.brief import charges_known, charges_unknown, table_reading
+from lismore_da_mcp.data.notices import WHY_REFUSED
 from lismore_da_mcp.landuse import ancestors, canonical_use, lep_term_for
 from lismore_da_mcp.readiness import Proposal, checklist_key
 from lismore_da_mcp.site_history import long_date, number
@@ -36,8 +37,8 @@ def before_you_sign(p: Proposal, weekly_rent: float | None = None) -> list[tuple
     """A name and a sentence or two for each thing to settle, the one that matters most first."""
     points = [("Is the use allowed there", _allowed(p)), ("Do you need a DA", _needs_a_da(p))]
     points += [("Refused here before",
-                f"{number(r['da'])}, on {long_date(r['decided'])}: {_shorter(r['what'])}. Read why in the "
-                "decision on Council's DA Tracker, and ask the Duty Planner what would be different for you.")
+                f"{number(r['da'])}, on {long_date(r['decided'])}: {_shorter(r['what'])}. {_why(r)} Ask the Duty "
+                "Planner what would be different for you.")
                for r in earlier_consent.refusals(p.proposed_use, p.site)[:2]]
     # Without how long they took. Many are years old and quicker than Council is now, and a
     # shorter wait beside the real one is the one people would budget for.
@@ -55,6 +56,15 @@ def before_you_sign(p: Proposal, weekly_rent: float | None = None) -> list[tuple
                 "when you have consent, or a way out if it is refused. Who pays the charges above. A solicitor "
                 "should word it.")]
     return points
+
+
+def _why(refused: dict) -> str:
+    if refused["da"] in WHY_REFUSED:
+        return f"Council's reasons: {WHY_REFUSED[refused['da']]}"
+    if "asked_for_more" in refused:
+        # Its page was read, and there was no notice on it.
+        return "Its reasons were not on the DA Tracker when it was read, so ask Council for them."
+    return "Read why in the decision on Council's DA Tracker."
 
 
 def _allowed(p: Proposal) -> str:

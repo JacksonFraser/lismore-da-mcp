@@ -320,6 +320,9 @@ DA is not needed, and when unsure it stays quiet: read its docstring before wide
 
 **`precedents.py` lists real decisions and never a chance of approval.** Nearly everything Council decides
 is approved, so a rate misleads. Refusals come first, and nothing is summed up from fewer than three.
+What Council asked for is said with its count ("on 17 of 18"), as practice. The kinds of condition are
+in `data/conditions.py`; what a person copied out of a notice (hours, numbers of people, reasons for a
+refusal) is in `data/notices.py`. A notice's own wording goes in neither, because it names people.
 
 **Never add a figure you have not read in the source document**, and prefer recording an absence
 to a plausible guess. Invented figures look researched because they collide with a real number

@@ -64,7 +64,7 @@ claude
 | `lookup_zone_by_address` | Find the LEP zone applying to a street address, or to a lot and plan number where the address does not resolve (live NSW Government mapping lookup) |
 | `lookup_site_constraints` | Height limit, minimum lot size, heritage, bushfire and flood mapping for an address or a lot |
 | `site_history` | What Council has already approved, refused or limited at an address or lot since 2011, from a dated copy of its public DA Tracker. Business applications only |
-| `find_precedents` | What Council did with other applications for the same kind of business since 2011: the refused and withdrawn first, how long they took, and the latest by DA number. Real decisions to read, never a chance of approval |
+| `find_precedents` | What Council did with other applications for the same kind of business since 2011: the refused and withdrawn first and why, how long they took, the conditions it usually set and the hours it allowed, and the latest by DA number. Real decisions to read, never a chance of approval |
 | `get_zone_info` | Zone objectives, permitted uses, and development standards for an LEP 2012 zone |
 | `list_zones` | List all zone codes available in Lismore LEP 2012 |
 | `check_permissibility` | Check whether a specific land use is permitted (with/without consent) in a specific zone |

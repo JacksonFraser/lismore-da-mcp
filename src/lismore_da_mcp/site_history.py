@@ -12,10 +12,13 @@ application at 10 Carrington Street is on the same two lots.
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from statistics import median
 from typing import Self
 
 from lismore_da_mcp import addresses, parcels
+from lismore_da_mcp.data.conditions import TOPICS
 from lismore_da_mcp.data.contacts import CONTACT_INFO
+from lismore_da_mcp.data.notices import HOURS, PEOPLE, WHY_REFUSED
 from lismore_da_mcp.data.site_history import APPLICATIONS, LOTS, READ_ON, SINCE, STREETS
 
 # Newest first, and enough for all but a shopping centre. The rest are named, not dropped.
@@ -155,6 +158,20 @@ def days_to_decide_changes_of_use(since: str) -> list[int]:
     return sorted(d for d in days if d is not None)
 
 
+def middle_wait_by_request() -> tuple[int, int, int]:
+    """The middle days to decide where Council asked for more, where it did not, and how many that is.
+
+    Over every application whose page has been read. The harder ones are asked about more, so
+    the difference is not all the asking.
+    """
+    days: dict[bool, list[int]] = {True: [], False: []}
+    for r in APPLICATIONS.values():
+        took = days_to_decide(r)
+        if "asked_for_more" in r and took is not None:
+            days[r["asked_for_more"]].append(took)
+    return round(median(days[True])), round(median(days[False])), len(days[True]) + len(days[False])
+
+
 def _lots_at(address: str) -> list[str]:
     """The lots under an address, from the state's maps. Empty where they could not say."""
     try:
@@ -271,14 +288,36 @@ def shown(record: dict, how: str) -> dict:
     if how != "address":
         shown["found_by"] = how
     if record.get("notice"):
-        shown["the_notice_of_determination"] = _notice(record["notice"])
+        shown["the_notice_of_determination"] = _notice(record)
+    if record["da"] in WHY_REFUSED:
+        shown["refused_because"] = WHY_REFUSED[record["da"]]
+    if "asked_for_more" in record:
+        shown["while_it_decided"] = _while_it_decided(record)
     return shown
 
 
-def _notice(facts: dict) -> dict:
-    named = {"section_7_11": "section_7_11_charged", "section_64": "section_64_charged",
-             "hours": "hours", "flood_evacuation_plan": "flood_evacuation_plan_required"}
-    return {named[k]: (f"${v:,.2f}" if v else "nil") if k.startswith("section") else v for k, v in facts.items()}
+_NOTICE_SAYS = {"section_7_11": "section_7_11_charged", "section_64": "section_64_charged", "hours": "hours",
+                "flood_evacuation_plan": "flood_evacuation_plan_required"}
+
+
+def _notice(record: dict) -> dict:
+    facts = record["notice"] | ({"hours": HOURS[record["da"]]} if record["da"] in HOURS else {})
+    said = {_NOTICE_SAYS[k]: (f"${v:,.2f}" if v else "nil") if k.startswith("section") else v
+            for k, v in facts.items() if k != "conditions"}
+    if record["da"] in PEOPLE:
+        said["most_people"] = PEOPLE[record["da"]]
+    if "conditions" in facts:
+        said["conditions"] = [TOPICS[key]["name"] for key in facts["conditions"]]
+    return said
+
+
+def _while_it_decided(record: dict) -> str:
+    # Read off a list of dated steps, so what is missing is not on the record, not known not to be.
+    steps = [("a request for more information", record["asked_for_more"]),
+             ("a letter to the neighbours", record["neighbours_told"])]
+    yes, no = ([step for step, there in steps if there is wanted] for wanted in (True, False))
+    return " ".join(sentence for sentence, said in (
+        (f"Council's record shows {' and '.join(yes)}.", yes), (f"It does not show {' or '.join(no)}.", no)) if said)
 
 
 def _read_first(records: list[dict]) -> list[str]:

@@ -10,6 +10,7 @@ import pytest
 
 from lismore_da_mcp import earlier_consent, lease, precedents, site_history
 from lismore_da_mcp.data.activities import ALSO_CALLED, NEAR_KINDS, SAME_KIND
+from lismore_da_mcp.data.conditions import TOPICS
 from lismore_da_mcp.data.site_history import APPLICATIONS
 from lismore_da_mcp.readiness import Proposal
 
@@ -95,8 +96,6 @@ class TestWhatIsSaid:
         answer = call("find_precedents", {"proposed_use": "florist"})
         assert answer["found"] is None and "shop" in answer["kinds_to_ask_about"]
 
-    def test_it_says_how_few_notices_were_read(self, call):
-        assert told(call, "gym")[0]["notices_read"].startswith("0 of 17")
 
     def test_the_brief_carries_a_line_of_it(self):
         points = dict(lease.before_you_sign(Proposal(proposed_use="cafe", zone_code="E2")))
@@ -104,6 +103,55 @@ class TestWhatIsSaid:
         assert "days" not in points["Others like it (cafe or restaurant)"], "older and shorter than the wait to budget for"
         assert not [k for k in dict(lease.before_you_sign(Proposal(proposed_use="brewery", zone_code="E2")))
                     if k.startswith("Others")]
+
+
+class TestTheConditions:
+    def test_each_is_given_with_how_many_had_it(self, call):
+        asked = told(call, "cafe")[0]["what_council_asked_of_them"]
+        assert asked["notices_read"].startswith("18 of 20 approvals")
+        assert asked["on_most_of_them"][0] == {
+            "condition": "Food premises", "on": "17 of 18", "do": TOPICS["food"]["do"]}
+        assert "not a rule" in asked["read_it_as"]
+
+    def test_most_is_more_than_half_and_some_is_a_quarter(self):
+        for g in precedents.every_group():
+            most, some = precedents.expect(g)
+            assert all(n * 2 > len(g.notices) for _, n in most)
+            assert all(len(g.notices) <= n * 4 and n * 2 <= len(g.notices) for _, n in some)
+
+    def test_two_notices_are_too_few_so_each_is_shown_instead(self, call):
+        bar = told(call, "small bar")[0]
+        assert "too few" in bar["what_council_asked_of_them"]["notices_read"]
+        notice = next(a for a in bar["latest_approved"] if a["da"] == "DA 2021/408")["the_notice_of_determination"]
+        assert "no amplified music" in notice["hours"] and "50 people" in notice["most_people"]
+        assert "A plan of management" in notice["conditions"]
+
+    def test_the_hours_others_were_given(self, call):
+        hours = told(call, "cafe")[0]["what_council_asked_of_them"]["hours_approved"]
+        assert hours[0].startswith("DA 2025/38, 133 Keen Street, Lismore: 9am to 5pm")
+
+    def test_why_a_gym_was_refused(self, call):
+        refused = [x for x in told(call, "gym")[0]["look_at_first"] if x["outcome"] == "refused"]
+        assert len(refused) == 2 and all("refused_because" in x for x in refused)
+
+    def test_reasons_that_are_not_published_are_not_said_to_be(self, call):
+        """The bar's page on the tracker has no notice, so nobody is sent there to read it."""
+        assert "reasons are not in this record" in told(call, "small bar")[0]["why_first"]
+        site = site_history.Site("133 Keen Street", {"2026/24/1": "address"})
+        points = dict(lease.before_you_sign(Proposal(proposed_use="small bar", zone_code="E2", site=site)))
+        assert "not on the DA Tracker when it was read" in points["Refused here before"]
+
+    def test_the_wait_with_and_without_a_request_for_more(self, call):
+        asked, not_asked, looked_at = site_history.middle_wait_by_request()
+        assert asked > not_asked and looked_at > 200
+        assert any(f"took {asked} days" in line and "not all of that is the asking" in line
+                   for line in call("find_precedents", {"proposed_use": "cafe"})["how_to_use_it"])
+
+    def test_the_brief_says_what_to_expect(self, call):
+        text = call("prepare_prelodgement_brief", {"proposed_use": "barber", "zone_code": "E2"})
+        said = " ".join(text.split())
+        assert "Conditions Council has put on most approvals like this one (hairdresser or barber): health premises (10)" in said
+        assert said.count("Flood Evacuation Plan") and "flood evacuation plan (" not in said, "it has its own entry"
 
 
 def test_the_kinds_named_are_kinds():
