@@ -126,40 +126,70 @@ async def list_tools():
 
 
 async def call_tool(name: str, arguments: dict) -> list[types.ContentBlock]:
-    """Validate arguments, then hand off to the registered handler.
+    """Validate arguments, then hand off to the registered handler."""
+    return (await run_tool(name, arguments))[0]
 
-    `arguments` is never passed to the logger (see observability.py).
+
+async def run_tool(name: str, arguments: dict) -> tuple[list[types.ContentBlock], bool]:
+    """As call_tool, plus whether the call was refused or failed.
+
+    Nothing a handler raises gets past here. The SDK would answer "Internal server
+    error" and log the traceback with the exception's message, which can quote what
+    the caller sent; the log line written instead has no way to.
+    """
+    try:
+        with timed_tool_call(name) as outcome:
+            content = await _dispatch(name, arguments, outcome)
+    except Exception:  # noqa: BLE001 - the boundary; timed_tool_call has logged it
+        return _json(_failed(name)), True
+    return content, outcome[0] != OUTCOME_OK
+
+
+async def _dispatch(name: str, arguments: dict, outcome: list) -> list[types.ContentBlock]:
+    """`arguments` is never passed to the logger (see observability.py).
 
     Handlers are synchronous and blocking (PDF extraction, SQLite, outbound
     HTTPS), so they run on a worker thread to keep the event loop free. That is
     safe because they share nothing mutable: connections and documents are
     opened per call and the data dicts are read-only.
     """
-    with timed_tool_call(name) as outcome:
-        # Before validation: the tool is unavailable whatever the arguments, so
-        # asking the caller to fix them first would only cost a round trip — and
-        # nothing an applicant typed is looked at. Read at call time rather than
-        # bound at import, so a test can switch modes.
-        registration = registered().get(name)
-        if registration and registration.local_only and config.PUBLIC_MODE:
-            outcome[0] = OUTCOME_LOCAL_ONLY
-            return [TextContent(type="text",
-                                text=json.dumps(local_only_refusal(name), indent=2))]
+    # Before validation: the tool is unavailable whatever the arguments, so
+    # asking the caller to fix them first would only cost a round trip — and
+    # nothing an applicant typed is looked at. Read at call time rather than
+    # bound at import, so a test can switch modes.
+    registration = registered().get(name)
+    if registration and registration.local_only and config.PUBLIC_MODE:
+        outcome[0] = OUTCOME_LOCAL_ONLY
+        return _json(local_only_refusal(name))
 
-        # Known aliases first (ROADMAP.md A1), so the gate below sees only the
-        # tool's own names and refuses everything else exactly as before.
-        argument_error = oversized(arguments)
-        if not argument_error:
-            arguments, argument_error = resolve_aliases(name, arguments)
-        argument_error = argument_error or validate_arguments(name, arguments)
-        if argument_error:
-            outcome[0] = OUTCOME_INVALID_ARGUMENTS
-            return [TextContent(type="text", text=json.dumps(argument_error, indent=2))]
+    # Known aliases first (ROADMAP.md A1), so the gate below sees only the
+    # tool's own names and refuses everything else exactly as before.
+    argument_error = oversized(arguments)
+    if not argument_error:
+        arguments, argument_error = resolve_aliases(name, arguments)
+    argument_error = argument_error or validate_arguments(name, arguments)
+    if argument_error:
+        outcome[0] = OUTCOME_INVALID_ARGUMENTS
+        return _json(argument_error)
 
-        registration = registered()[name]
-        result = await asyncio.to_thread(registration.handler, arguments)
-        outcome[0] = OUTCOME_OK
-        return result
+    result = await asyncio.to_thread(registered()[name].handler, arguments)
+    outcome[0] = OUTCOME_OK
+    return result
+
+
+def _json(payload: dict) -> list[types.ContentBlock]:
+    return [TextContent(type="text", text=json.dumps(payload, indent=2))]
+
+
+def _failed(name: str) -> dict:
+    return {
+        "error": f"{name} failed. This is a fault in the server, not in what you sent.",
+        "what_this_means": "There is no answer to this question from here. Do not read it as a "
+                           "no, or as nothing applying.",
+        "do_this": "Try the call once more. If it fails again, leave this tool out, say so to the "
+                   "applicant, and put the question to Council's Duty Planner: "
+                   f"{CONTACT_INFO['phone']}.",
+    }
 
 
 # --- SDK boundary -----------------------------------------------------------
@@ -172,7 +202,8 @@ async def call_tool(name: str, arguments: dict) -> list[types.ContentBlock]:
 
 
 async def _on_call_tool(_context, params: types.CallToolRequestParams) -> types.CallToolResult:
-    return types.CallToolResult(content=await call_tool(params.name, params.arguments or {}))
+    content, is_error = await run_tool(params.name, params.arguments or {})
+    return types.CallToolResult(content=content, is_error=is_error)
 
 
 async def _on_list_tools(_context, _params) -> types.ListToolsResult:

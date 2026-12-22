@@ -76,7 +76,7 @@ class TestNoApplicantDataInLogs:
         import inspect
 
         params = set(inspect.signature(obs.record_tool_call).parameters)
-        assert params == {"tool_name", "duration_ms", "outcome", "error_type"}
+        assert params == {"tool_name", "duration_ms", "outcome", "error_type", "error_at"}
 
 
 class TestToolCallLogging:

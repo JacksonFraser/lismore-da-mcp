@@ -70,8 +70,8 @@ class TestAFillThatRaises:
             raise TypeError("a bug in the field mapping")
 
         monkeypatch.setattr(see_tools, "fill_see_pdf", half_written)
-        with pytest.raises(TypeError):
-            _fill()
+        (text,) = _fill()
+        assert "failed" in json.loads(text.text)["error"]
         assert list(public_mode.iterdir()) == []
 
 

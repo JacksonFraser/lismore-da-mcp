@@ -1712,7 +1712,12 @@ no test has seen.
 **The fix.** Name the tested commit in the deploy, skip it if `main` has moved on, serve the running
 commit, check it after the deploy, and pin the dependencies CI and Render share.
 
-### R4 — Give failures a boundary · **MED**
+### R4 — Give failures a boundary · **DONE 2026-12-22**
+
+> **Landed.** `run_tool()` in `server.py` is the boundary. A failure is answered with what happened, that
+> it is not a "no", and who to ask instead. The log gets the exception's type and the line in this
+> package it came from, never its message. Refusals and failures set `is_error`; a handler's own
+> "I cannot place that word" does not, because it is an answer.
 
 **The evidence.** A handler that raises reaches the caller as "Internal server error" and nothing
 else. The SDK logs the traceback with the exception's message, which can quote an argument, so the

@@ -10,8 +10,10 @@ import logging
 import os
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 LOGGER_NAME = "lismore_da_mcp"
+_PACKAGE = Path(__file__).resolve().parent
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -56,17 +58,35 @@ def record_tool_call(
     duration_ms: float,
     outcome: str,
     error_type: str | None = None,
+    error_at: str | None = None,
 ) -> None:
     """One line per tool call: what was called, how long, how it went."""
     message = f"tool={tool_name} outcome={outcome} duration_ms={duration_ms:.1f}"
     if error_type:
         message += f" error_type={error_type}"
+    if error_at:
+        message += f" error_at={error_at}"
     if outcome == OUTCOME_ERROR:
         logger.error(message)
     elif outcome == OUTCOME_INVALID_ARGUMENTS:
         logger.warning(message)
     else:
         logger.info(message)
+
+
+def where_raised(exc: BaseException) -> str | None:
+    """'fees.py:214 estimate_total_cost' — the last frame in this package.
+
+    The place, never the message: an exception's message can quote the value that
+    caused it, and here that is an applicant's address.
+    """
+    place, frame = None, exc.__traceback__
+    while frame is not None:
+        path = Path(frame.tb_frame.f_code.co_filename)
+        if _PACKAGE in path.parents:
+            place = f"{path.relative_to(_PACKAGE)}:{frame.tb_lineno} {frame.tb_frame.f_code.co_name}"
+        frame = frame.tb_next
+    return place
 
 
 @contextmanager
@@ -86,6 +106,7 @@ def timed_tool_call(tool_name: str):
             (time.perf_counter() - started) * 1000,
             OUTCOME_ERROR,
             type(exc).__name__,
+            where_raised(exc),
         )
         raise
     else:
