@@ -1,10 +1,16 @@
 """Lodgement readiness, and the brief for the free Duty Planner session."""
 
+import base64
 import json
+import os
+import re
+import tempfile
 import textwrap
+from urllib.parse import quote
 
-from mcp.types import TextContent
+from mcp.types import BlobResourceContents, EmbeddedResource, TextContent
 
+from lismore_da_mcp import brief, brief_page, config
 from lismore_da_mcp.data.contacts import CONTACT_INFO
 from lismore_da_mcp.data.parking import PARKING_RATES
 from lismore_da_mcp.data.readiness import HOW_TO_USE_THE_SESSION, REJECTION_WINDOW, STATUTORY_CONTENT
@@ -297,22 +303,27 @@ def _bullet(text: str, indent: str = "   ") -> str:
                          initial_indent=f"{indent}• ", subsequent_indent=f"{indent}  ")
 
 
-# Fifteen minutes is the constraint, and it is a real one. Five questions asked
-# properly beats ten asked in a hurry, so the rest go under "if there is time"
-# rather than being dropped — the applicant chooses, having been told the cost
-# of each.
-QUESTIONS_IN_THE_SESSION = 5
+# check_da_readiness takes the same proposal and has nothing to print.
+BRIEF_ARGUMENTS = {
+    **PROPOSAL_ARGUMENTS,
+    'format': {'type': 'string', 'description': "Optional. 'text' (the default) for the full brief, or 'pdf' for one printed A4 page to take to the counter: the proposal, the questions with room to write each answer, and the charges. The page is attached as an application/pdf resource. Offer it to anyone going to the Duty Planner in person."},
+}
 
 
 @tool(
     name='prepare_prelodgement_brief',
-    description="The place to start for anyone who has not yet narrowed the question ('I want to open a cafe at 12 Keen Street'): needs only proposed_use, and with property_address it derives the zone and reads the site constraints itself. Runs the whole walk — permissibility, documents, parking, referrals, approvals — and produces a written brief to take to Lismore Council's free Duty Planner drop-in (Tuesdays and Thursdays, 8:30-10:30am, no appointment). It assembles the questions this server has declined to answer — the CBD parking boundary, the flood planning level, the contributions catchment, the Section 64 charge, whether the change of use needs a DA at all — ranked by what each costs to leave unresolved, and says which questions NOT to spend the session on because they are already answered. Returns plain text to print and take in.",
-    properties=PROPOSAL_ARGUMENTS,
+    description="The place to start for anyone who has not yet narrowed the question ('I want to open a cafe at 12 Keen Street'): needs only proposed_use, and with property_address it derives the zone and reads the site constraints itself. Runs the whole walk — permissibility, documents, parking, referrals, approvals — and produces a written brief to take to Lismore Council's free Duty Planner drop-in (Tuesdays and Thursdays, 8:30-10:30am, no appointment). It assembles the questions this server has declined to answer — the CBD parking boundary, the flood planning level, the contributions catchment, the Section 64 charge, whether the change of use needs a DA at all — ranked by what each costs to leave unresolved, and says which questions NOT to spend the session on because they are already answered. Returns plain text; format 'pdf' gives one A4 page to print and take in.",
+    properties=BRIEF_ARGUMENTS,
     required=['proposed_use'],
 )
 def prepare_prelodgement_brief(arguments: dict):
+    wanted = (arguments.get("format") or "text").strip().lower()
+    if wanted not in ("text", "pdf"):
+        return _json({"error": f"Unknown format '{wanted}'.", "formats": ["text", "pdf"]})
     p, how = _proposal(arguments)
     parking = _parking(p, arguments.get("spaces_provided"))
+    if wanted == "pdf":
+        return _one_page(p, how, open_questions(p, parking.get("shortfall") if parking else None))
     result = assess(p, has_parking_shortfall=parking.get("shortfall") if parking else None)
     questions = open_questions(p, parking.get("shortfall") if parking else None)
     duty = CONTACT_INFO["duty_planner"]
@@ -365,7 +376,7 @@ def prepare_prelodgement_brief(arguments: dict):
         "3. QUESTIONS — ask in this order. The session is fifteen minutes.",
         "-" * 78,
     ]
-    for n, q in enumerate(questions[:QUESTIONS_IN_THE_SESSION], start=1):
+    for n, q in enumerate(questions[:brief.QUESTIONS_IN_THE_SESSION], start=1):
         lines += [
             textwrap.fill(q["question"], width=78,
                           initial_indent=f"   Q{n}. ", subsequent_indent="       "),
@@ -383,13 +394,13 @@ def prepare_prelodgement_brief(arguments: dict):
                            "means the proposal has not been described in enough detail rather "
                            "than that nothing is unsettled.", "   "))
 
-    if len(questions) > QUESTIONS_IN_THE_SESSION:
+    if len(questions) > brief.QUESTIONS_IN_THE_SESSION:
         lines += [
             "-" * 78,
             "4. IF THERE IS TIME",
             "-" * 78,
         ]
-        for q in questions[QUESTIONS_IN_THE_SESSION:]:
+        for q in questions[brief.QUESTIONS_IN_THE_SESSION:]:
             lines.append(_bullet(q["question"]))
             lines.append(_wrap(q["cost_if_unresolved"], "     "))
         lines.append("")
@@ -424,6 +435,68 @@ def prepare_prelodgement_brief(arguments: dict):
     ]
 
     return [TextContent(type="text", text="\n".join(lines))]
+
+
+def _json(payload: dict) -> list[TextContent]:
+    return [TextContent(type="text", text=json.dumps(payload, indent=2))]
+
+
+def _one_page(p: Proposal, how: dict, questions: list[dict]):
+    """The brief as one printed page (ROADMAP.md A5)."""
+    too_long = brief.too_long_to_print(p)
+    if too_long:
+        return _json({
+            "error": "Too long to print on one page: " + "; ".join(
+                f"{name} may be {limit} characters" for name, limit in too_long.items()),
+            "do_this": "Send a shorter name for it. Nothing is cut short on the page, because the "
+                       "part cut off could be the part that matters. format 'text' takes it as it is.",
+        })
+    page = brief.sheet(p, questions)
+    try:
+        pdf = brief_page.render(page)
+    except brief_page.DoesNotFit:
+        return _json({"error": "This proposal does not fit on one page.",
+                      "do_this": "Shorten the use or the address, or leave out format for the text."})
+    slug = re.sub(r"[^a-z0-9]+", "-", p.proposed_use.lower()).strip("-") or "proposal"
+    filename = f"duty-planner-brief-{slug}.pdf"
+    response = {
+        "success": True,
+        "what_it_is": "One A4 page to print and take to Council's free Duty Planner session.",
+        "how_the_site_was_established": how,
+        "check_with_the_applicant": dict(page["proposal"]),
+        "questions_on_the_page": [q["ask"] for q in page["questions"]],
+        "not_on_the_page": "The documents to prepare, the approvals to list and why each question "
+                           "matters. Call again without format for those.",
+    }
+    if not config.PUBLIC_MODE:
+        response["output_path"] = _save(filename, pdf)
+        return _json(response)
+
+    # Attached rather than written: the page names the site, and nothing a caller
+    # sends is kept on the public server.
+    response["output_filename"] = filename
+    response["where_it_is"] = ("Attached to this result as an application/pdf resource; nothing is "
+                               "kept on the server. If the applicant cannot see it, call again "
+                               "without format and give them the text.")
+    return [*_json(response), EmbeddedResource(
+        type="resource",
+        resource=BlobResourceContents(
+            uri=f"lismore-da://brief/{quote(filename)}",
+            mime_type="application/pdf",
+            blob=base64.b64encode(pdf).decode("ascii"),
+        ),
+    )]
+
+
+def _save(filename: str, pdf: bytes) -> str:
+    """Write the page beside the other local output, whole or not at all."""
+    folder = config.DOCS_DIR / "output"
+    folder.mkdir(exist_ok=True)
+    handle, staged = tempfile.mkstemp(dir=folder, suffix=".part")
+    with os.fdopen(handle, "wb") as out:
+        out.write(pdf)
+    os.replace(staged, folder / filename)
+    return str(folder / filename)
 
 
 def _settled(p: Proposal, result: dict, parking: dict | None) -> list[str]:
