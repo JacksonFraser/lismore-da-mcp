@@ -61,8 +61,8 @@ claude
 
 | Tool | Description |
 |------|-------------|
-| `lookup_zone_by_address` | Find the LEP zone applying to a street address (live NSW Government mapping lookup) |
-| `lookup_site_constraints` | Height limit, minimum lot size, heritage, bushfire and flood mapping for an address |
+| `lookup_zone_by_address` | Find the LEP zone applying to a street address, or to a lot and plan number where the address does not resolve (live NSW Government mapping lookup) |
+| `lookup_site_constraints` | Height limit, minimum lot size, heritage, bushfire and flood mapping for an address or a lot |
 | `get_zone_info` | Zone objectives, permitted uses, and development standards for an LEP 2012 zone |
 | `list_zones` | List all zone codes available in Lismore LEP 2012 |
 | `check_permissibility` | Check whether a specific land use is permitted (with/without consent) in a specific zone |

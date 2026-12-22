@@ -79,6 +79,15 @@ FALLBACK = (
 )
 
 
+# Said where an address did not find one property. Council's street number and the
+# state's can differ, so the address may be right and still not match.
+TRY_THE_LOT = (
+    "If the address is right, send lot_dp instead, e.g. 'Lot 1 DP 11350'. It is on the rates "
+    "notice, the lease or the Section 10.7 certificate. Council's street number and the state's "
+    "are not always the same."
+)
+
+
 def lookup_enabled() -> bool:
     """False when the operator has switched outbound address lookups off."""
     return os.environ.get("LISMORE_ADDRESS_LOOKUP", "on").strip().lower() not in (
@@ -330,6 +339,7 @@ def resolve_address(address: str) -> dict:
             "error": f"No NSW address matched {address!r}.",
             "understood": {k: v for k, v in parsed.items() if v},
             "note": "Check the spelling of the street and suburb.",
+            "or_use_the_lot_number": TRY_THE_LOT,
             "fallback": FALLBACK,
         }
 
@@ -347,6 +357,7 @@ def resolve_address(address: str) -> dict:
                 "zoning the wrong property would be worse than not answering. "
                 "Check the address and try again."
             ),
+            "or_use_the_lot_number": TRY_THE_LOT,
             "fallback": FALLBACK,
         }
 
@@ -364,6 +375,7 @@ def resolve_address(address: str) -> dict:
             "error": f"{address!r} matched {len(distinct)} different properties.",
             "matches": labels[:10],
             "note": "Re-send with the suburb, or with the unit or shop number.",
+            "or_use_the_lot_number": TRY_THE_LOT,
             "fallback": FALLBACK,
         }
         if len(labels) < len(distinct):
@@ -393,15 +405,19 @@ def resolve_address(address: str) -> dict:
 # --- the zone lookup ------------------------------------------------------
 
 
-def lookup_zone(address: str) -> dict:
-    """Resolve an address to its LEP zone. Always returns a payload, never raises."""
-    resolved = resolve_address(address)
+def lookup_zone(address: str, resolved: dict | None = None) -> dict:
+    """Resolve an address to its LEP zone. Always returns a payload, never raises.
+
+    `resolved` is a site already found some other way (`parcels.resolve_lot`).
+    """
+    resolved = resolved or resolve_address(address)
     if "error" in resolved:
         return resolved
 
     match, longitude, latitude = resolved["match"], resolved["longitude"], resolved["latitude"]
     matched_address = _format_address(match)
     council = str(match.get("council") or "")
+    point = resolved.get("read_at", "the address point")
 
     try:
         features = zones_at(longitude, latitude)
@@ -453,7 +469,7 @@ def lookup_zone(address: str) -> dict:
     result = {
         "query": address,
         "matched_address": matched_address,
-        "confirm_this_is_the_right_property": (
+        "confirm_this_is_the_right_property": resolved.get("confirm") or (
             "The address service matches loosely. If the address above is not "
             "the site, do not use this zone."
         ),
@@ -461,12 +477,12 @@ def lookup_zone(address: str) -> dict:
         "zones": zones,
         "source": (
             "NSW ePlanning Land Zoning Map (Planning Portal), via NSW Spatial "
-            "Services address geocoder"
+            f"Services {'land parcel map' if 'read_at' in resolved else 'address geocoder'}"
         ),
         "caveat": (
-            "This is the zone at the address point, not a reading of the whole "
+            f"This is the zone at {point}, not a reading of the whole "
             "lot: a lot crossing a zone boundary can be in two zones and only "
-            "the one under the address point is reported. The state map is also "
+            "the one under that point is reported. The state map is also "
             "a guide — Council's own maps prevail, and site constraints (flood, "
             "heritage, bushfire) sit on separate layers this does not read."
         ),
@@ -679,14 +695,16 @@ def out_of_area(match: dict) -> dict | None:
     }
 
 
-def lookup_constraints(address: str) -> dict:
+def lookup_constraints(address: str, resolved: dict | None = None) -> dict:
     """Site constraints at an address: height, lot size, heritage, bushfire, flood.
 
     Layers are queried concurrently — five sequential round trips would block
     the event loop for as long as the slowest chain, and handlers run inline in
     the async dispatcher. One layer failing does not take the others with it.
+
+    `resolved` is a site already found some other way, with its council in the match.
     """
-    resolved = resolve_address(address)
+    resolved = resolved or resolve_address(address)
     if "error" in resolved:
         return resolved
 
@@ -725,14 +743,14 @@ def lookup_constraints(address: str) -> dict:
     return {
         "query": address,
         "matched_address": _format_address(match),
-        "confirm_this_is_the_right_property": (
+        "confirm_this_is_the_right_property": resolved.get("confirm") or (
             "The address service matches loosely. If the address above is not "
             "the site, none of the constraints below apply to it."
         ),
         "constraints": constraints,
         "source": "NSW ePlanning Principal Planning and Hazard map layers (Planning Portal)",
         "caveat": (
-            "Point-in-time reading of the state map at the address point, not a "
+            f"Point-in-time reading of the state map at {resolved.get('read_at', 'the address point')}, not a "
             "reading of the whole lot, and not a substitute for Council's own "
             "maps or a Section 10.7 Planning Certificate — which is the document "
             "that formally states what applies to a property."

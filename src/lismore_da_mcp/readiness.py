@@ -114,7 +114,7 @@ _NOISE = {"a", "an", "the", "of", "for", "and", "or", "to", "with", "in", "on",
           "any", "this", "from", "if", "your", "my", "we", "have", "got"}
 
 
-def site_constraints(address, asserted_flood=None, asserted_heritage=None):
+def site_constraints(address, asserted_flood=None, asserted_heritage=None, lot_dp=""):
     """What is known about the site's constraints, and how it was learned.
 
     A caller's explicit True/False wins. Otherwise the address is looked up, so
@@ -134,20 +134,22 @@ def site_constraints(address, asserted_flood=None, asserted_heritage=None):
     if flood is not None and heritage is not None:
         return flood, heritage, bushfire, note
 
-    if not address or address.startswith("["):
+    if not lot_dp and (not address or address.startswith("[")):
         return flood, heritage, bushfire, "No address supplied, so constraints were not checked."
 
     try:
-        from lismore_da_mcp.addresses import lookup_constraints
+        from lismore_da_mcp import addresses, parcels
 
-        result = lookup_constraints(address)
+        result = (parcels.lookup_constraints(lot_dp) if lot_dp
+                  else addresses.lookup_constraints(address))
     except Exception:                                          # noqa: BLE001
         return flood, heritage, bushfire, "The constraint lookup was unavailable."
 
     if "error" in result:
         return flood, heritage, bushfire, (
-            "Constraints could not be looked up for this address "
+            f"Constraints could not be looked up for this {'lot' if lot_dp else 'address'} "
             f"({result['error']}). They must be confirmed with Council."
+            + (f" {result['or_use_the_lot_number']}" if "or_use_the_lot_number" in result else "")
         )
 
     found = result.get("constraints", {})

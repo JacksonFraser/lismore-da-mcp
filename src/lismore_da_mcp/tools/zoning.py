@@ -4,6 +4,7 @@ import json
 
 from mcp.types import TextContent
 
+from lismore_da_mcp import parcels
 from lismore_da_mcp.addresses import lookup_constraints, lookup_zone
 from lismore_da_mcp.data.definitions import DEFINITION_CATEGORIES, LAND_USE_DEFINITIONS
 from lismore_da_mcp.data.heritage import CONSERVATION_INCENTIVES
@@ -73,22 +74,40 @@ def get_zone_info(arguments: dict):
         return [TextContent(type="text", text=json.dumps(_zone_not_held(zone_code), indent=2))]
 
 
+LOT_DP = {'type': 'string', 'description': "Optional. The lot and plan number, e.g. 'Lot 1 DP 11350', 'Lot 5 Section 3 DP 758615' or 'SP 19414'. Use it where the address does not resolve, or in place of one. Used instead of the address when both are given. It is on the rates notice, the lease or the Section 10.7 certificate."}
+
+
+def _by_lot_or_address(arguments: dict, by_lot, by_address) -> dict:
+    """The lot where one was given: it names one parcel, and an address may not."""
+    address = (arguments.get("address") or "").strip()
+    lot = parcels.lot_given(arguments.get("lot_dp"), address)
+    if lot:
+        return by_lot(lot)
+    if address:
+        return by_address(address)
+    return {
+        "error": "Missing or empty argument(s): send address, or lot_dp.",
+        "note": parcels.WHERE_IT_IS.replace("It is", "The lot and plan number is"),
+    }
+
+
 @tool(
     name='lookup_zone_by_address',
     description=(
         'Find the LEP zone that applies to a street address. Use this first when the applicant '
         'knows their address but not their zone code — several tools require zone_code and this '
-        'is the only thing that derives it. Needs a street number and a suburb or postcode. '
+        'is the only thing that derives it. Needs a street number and a suburb or postcode, or '
+        'the lot and plan number (lot_dp) where the address does not resolve. '
         'Live lookup against NSW Government mapping; if it is unavailable the tool says so '
         'rather than guessing.'
     ),
     properties={
-        'address': {'type': 'string', 'description': "Street address, e.g. '12 Keen Street, Lismore' or '43 Oliver Avenue Goonellabah 2480'"},
+        'address': {'type': 'string', 'description': "Street address, e.g. '12 Keen Street, Lismore' or '43 Oliver Avenue Goonellabah 2480'. Needed unless lot_dp is given."},
+        'lot_dp': LOT_DP,
     },
-    required=['address'],
 )
 def lookup_zone_by_address(arguments: dict):
-    result = lookup_zone(arguments["address"].strip())
+    result = _by_lot_or_address(arguments, parcels.lookup_zone, lookup_zone)
 
     # The state map can carry a code this server holds no land use table for —
     # a deferred area, or a zone Lismore's LEP does not use. Saying so here is
@@ -112,19 +131,19 @@ def lookup_zone_by_address(arguments: dict):
 @tool(
     name='lookup_site_constraints',
     description=(
-        'Check what constrains a property, by address: maximum building height, minimum lot size, '
+        'Check what constrains a property, by address or lot number: maximum building height, minimum lot size, '
         'heritage listing, bushfire prone land and flood mapping. Use this instead of asking the '
         'applicant whether their site is heritage or bushfire affected — they usually do not know. '
         'Note that the state flood layer holds no Lismore data, so this cannot rule flooding out; '
         'it says so in the result.'
     ),
     properties={
-        'address': {'type': 'string', 'description': "Street address, e.g. '12 Keen Street, Lismore'"},
+        'address': {'type': 'string', 'description': "Street address, e.g. '12 Keen Street, Lismore'. Needed unless lot_dp is given."},
+        'lot_dp': LOT_DP,
     },
-    required=['address'],
 )
 def lookup_site_constraints(arguments: dict):
-    result = lookup_constraints(arguments["address"].strip())
+    result = _by_lot_or_address(arguments, parcels.lookup_constraints, lookup_constraints)
     return [TextContent(type="text", text=json.dumps(result, indent=2))]
 
 
