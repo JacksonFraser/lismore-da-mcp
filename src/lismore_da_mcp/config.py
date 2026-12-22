@@ -6,6 +6,9 @@ from pathlib import Path
 # Path to documents directory
 DOCS_DIR = Path(__file__).parent.parent.parent / "documents"
 
+# The website the HTTP server answers with at `/`. Built by scripts/build_site.py.
+SITE_DIR = DOCS_DIR.parent / "site"
+
 # Served publicly over HTTP. Generated files carry applicant details, so in this
 # mode they go to a per-request temp dir and are returned inline, never kept.
 PUBLIC_MODE = os.environ.get("MCP_TRANSPORT", "stdio").lower() == "http"

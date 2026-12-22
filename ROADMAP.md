@@ -1944,7 +1944,9 @@ New:
   *confirm before lodging* item gets most of the benefit without either cost.
 - **A `disclaimer` field on every tool response.** See A4: this recreates the standing-caveat
   failure of item 0.1 and would make the identity statement invisible within a week.
-- **Building the public web front end** before the shape decision is made. It is option 2 of three,
+- **Building the public web front end** before the shape decision is made. *(A website that explains the
+  app and shows sample answers was added 2026-12-22, at the owner's request. It takes no input, so it
+  is not this, and the decision is still open.)* It is option 2 of three,
   it carries a privacy surface this project has deliberately kept small, and choosing it by
   accident — because it was the fun part — is how the previous plan kept generating engineering
   that was not the constraint.

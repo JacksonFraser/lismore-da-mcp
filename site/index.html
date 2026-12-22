@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Lismore DA assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A free add-on for Claude that answers questions about development applications in Lismore, NSW. See sample questions and the answers it gives. Independent, not Lismore City Council's.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffcb45'/%3E%3Cpath d='M5 13h22l-2-6H7z' fill='%230d4a45'/%3E%3Cpath d='M8 15h16v11H8z' fill='%23b8432b'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#15231f;--soft:#4c5b56;--line:#d5dcd8;--field:#ffcb45;--on-field:#15231f;--deep:#0d4a45;--on-deep:#f3fbf8;--link:#0b5f57;--tint:#fff4d3;
+--hill1:#f3b52c;--hill2:#dd9a1d;--brick:#b8432b;--brick2:#94331f;--trim:#fff3dc;--glass:#bfe0dc;--glass2:#8fc4be;--path:#efe3c8;--road:#55605c;--car:#0d6f8f}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1917;--ink:#eef4f1;--soft:#a9b8b2;--line:#2c3b36;--field:#173a40;--on-field:#fbf3dd;--deep:#0a2f2c;--link:#7fd6c9;--tint:#1a2a26;
+--hill1:#12303a;--hill2:#0e2830;--brick:#8c3623;--brick2:#6b2818;--trim:#e8d9b8;--glass:#ffd566;--glass2:#f0b93a;--path:#3c4a46;--road:#1d2725;--car:#2a8fb0}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-wrap:break-word}
+h1,h2{line-height:1.08;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
+h1{font-size:clamp(33px,4.4vw,50px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+p{margin:.7em 0;max-width:66ch}
+a{color:var(--link)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.band{padding:clamp(36px,6vw,80px) max(5vw,16px)}
+.in{max-width:1160px;margin:auto}
+.field{background:var(--field);color:var(--on-field)}
+header{overflow:hidden}
+.field a:not(.go){color:inherit}
+.deep{background:var(--deep);color:var(--on-deep)}
+.deep a{color:inherit}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;padding:10px max(5vw,16px)}
+nav b{margin-right:auto;font-size:18px}
+nav a{padding:10px 0;font-weight:600}
+.hero{padding:clamp(16px,3vw,40px) max(5vw,16px) 0}
+.hero .in{display:grid;gap:24px 48px;align-items:end}
+.hero .say{position:relative}
+.hero p{font-size:19px}
+.hero .small{font-size:15px}
+.hero svg{display:block;width:100%;height:auto;overflow:visible}
+.hero text{fill:var(--on-field);font:600 28px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.hero text.is{font-weight:800}
+.go{display:inline-block;background:var(--on-field);color:var(--field);font-weight:700;text-decoration:none;padding:13px 20px;border-radius:8px;margin:6px 10px 6px 0}
+.go.two{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.split{display:grid;gap:28px 64px}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:18px 40px 18px 0;font-size:19px;font-weight:700;line-height:1.35;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:8px;top:12px;font-size:28px;font-weight:400;line-height:1.2}
+details[open] summary::after{content:"\2212"}
+.answer{background:var(--tint);border-radius:10px;padding:20px clamp(16px,3vw,28px) 22px;margin-bottom:22px}
+.answer h3{font-size:16px;line-height:1.35;margin:18px 0 2px}
+.answer h3:first-child{margin-top:0}
+.answer p{margin:0}
+.answer ul{margin:0;padding-left:20px}
+.figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 28px;line-height:1.35}
+.figures b{display:block;font-size:clamp(34px,5vw,48px);line-height:1.1;letter-spacing:-.02em}
+.sheet{display:block;max-width:440px;margin:auto}
+.sheet img{display:block;width:100%;height:auto;background:#fff;box-shadow:0 18px 40px #0006}
+.cover{display:grid;gap:8px 48px;margin-top:20px}
+.cover h3{margin:14px 0 0;font-size:20px}
+.cover p{margin:4px 0 0}
+ol{padding-left:24px;max-width:66ch}
+li{margin:6px 0}
+code{font:600 16px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.url{display:block;background:var(--bg);color:var(--ink);padding:14px 16px;border-radius:8px;margin:8px 0;user-select:all;-webkit-user-select:all}
+footer{font-size:15px}
+footer p{max-width:80ch}
+@media(max-width:560px){nav b{flex:1 0 100%}}
+@media(min-width:700px){.cover{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){
+.hero .in{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.hero text{font-size:21px}
+.hero .say{padding-bottom:120px}
+.split{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
+.split.even{grid-template-columns:1fr 1fr;align-items:center}
+.stay{position:sticky;top:32px;align-self:start}
+}
+</style>
+</head>
+<body>
+<header class="field">
+<nav aria-label="On this page"><b>Lismore DA assistant</b><a href="#samples">Samples</a><a href="#covers">What it covers</a><a href="#connect">Connect</a></nav>
+<div class="hero"><div class="in">
+<div class="say">
+<h1>Opening a business in Lismore? Ask what Council will want.</h1>
+<p>This is a free add-on for Claude, the AI assistant. Say what you want to open and where. It tells you what a development application (DA) will involve: zoning, fees, parking, flood and sign rules, and what Council decided for businesses like yours.</p>
+<p><a class="go" href="#samples">See what it answers</a><a class="go two" href="#connect">Connect it to Claude</a></p>
+<p class="small">An independent tool, not Lismore City Council's. It gives guidance, and Council decides.</p>
+</div>
+<div><svg viewBox="0 0 720 560" role="img" aria-label="A cafe in a two-storey brick shop, with what the app says about it. A cafe in zone E2 is allowed, with consent. A sign under the awning is usually exempt. The flood level is one to ask Council for. Parking is 3 or 17 spaces, depending on whether it is in the CBD.">
+<path d="M-160 480C-40 360 120 280 260 300S420 246 560 262S820 380 900 480Z" fill="var(--hill1)"/>
+<path d="M-80 480C60 400 200 350 360 372S640 330 760 372S940 440 1000 480Z" fill="var(--hill2)"/>
+<path d="M-3000 480H3000V522H-3000Z" fill="var(--path)"/><path d="M-3000 522H3000V560H-3000Z" fill="var(--road)"/>
+<path d="M52 104H372V480H52Z" fill="var(--brick)"/><path d="M322 104H372V480H322Z" fill="var(--brick2)"/>
+<path d="M40 92H384V112H40ZM140 92Q212 30 284 92Z" fill="var(--trim)"/>
+<path d="M84 142H140V228H84ZM184 142H240V228H184ZM284 142H340V228H284Z" fill="var(--trim)"/>
+<path d="M92 150H132V220H92ZM192 150H232V220H192ZM292 150H332V220H292Z" fill="var(--glass)"/>
+<path d="M92 220L132 178V220ZM192 220L232 178V220ZM292 220L332 178V220Z" fill="var(--glass2)"/>
+<path d="M72 330H196V452H72ZM280 330H352V452H280Z" fill="var(--trim)"/>
+<path d="M80 338H188V444H80ZM288 338H344V444H288Z" fill="var(--glass)"/>
+<path d="M80 444L188 356V444ZM288 444L344 392V444Z" fill="var(--glass2)"/>
+<path d="M208 330H268V480H208Z" fill="var(--deep)"/><path d="M216 340H260V424H216Z" fill="var(--glass)"/><circle cx="258" cy="440" r="4" fill="var(--trim)"/>
+<path d="M52 318H372V340H52Z" fill="#0003"/>
+<path d="M44 262H380L402 312H22Z" fill="var(--trim)"/>
+<path d="M44 262H86L70 312H22ZM128 262H170L165 312H118ZM212 262H254L260 312H212ZM296 262H338L355 312H307Z" fill="var(--deep)"/>
+<path d="M22 312H402V322H22Z" fill="var(--deep)"/>
+<path d="M30 322H38V480H30ZM386 322H394V480H386Z" fill="var(--trim)"/>
+<path d="M92 322V334M172 322V334" stroke="var(--deep)" stroke-width="4"/><path d="M80 334H184V370H80Z" fill="var(--field)" stroke="var(--deep)" stroke-width="4"/>
+<text x="132" y="361" text-anchor="middle" class="is" style="font-size:26px">CAFE</text>
+<path d="M52 470H372V480H52Z" fill="var(--trim)"/>
+<path d="M470 522Q470 492 494 490L516 464Q520 460 528 460H606Q614 460 620 466L642 488Q672 492 674 522Z" fill="var(--car)"/>
+<path d="M508 488L524 470H562V488ZM572 470H604L622 488H572Z" fill="var(--glass)"/>
+<circle cx="514" cy="524" r="19" fill="#15231f"/><circle cx="514" cy="524" r="8" fill="#cfd6d2"/><circle cx="632" cy="524" r="19" fill="#15231f"/><circle cx="632" cy="524" r="8" fill="#cfd6d2"/>
+<g fill="none" stroke="var(--on-field)" stroke-width="3"><path d="M350 102V84H418"/><path d="M184 352H412V184H418"/><path d="M372 475H440V294H446"/><path d="M572 458V444"/></g>
+<g fill="var(--on-field)"><circle cx="350" cy="102" r="6"/><circle cx="184" cy="352" r="6"/><circle cx="372" cy="475" r="6"/><circle cx="572" cy="458" r="6"/></g>
+<text x="428" y="68">A cafe, zone E2</text><text x="428" y="100" class="is">Yes, with consent</text>
+<text x="428" y="178">Sign under awning</text><text x="428" y="210" class="is">Usually exempt</text>
+<text x="456" y="288">Flood level</text><text x="456" y="320" class="is">Ask Council</text>
+<text x="456" y="402">Parking spaces</text><text x="456" y="434" class="is">3 or 17, by area</text>
+</svg></div>
+</div></div>
+</header>
+<main>
+<section class="band" id="samples"><div class="in split">
+<div class="stay">
+<h2>What you can ask, and what it says</h2>
+<p>The answers here are the app's own words, copied from it and shortened. The headings are ours.</p>
+<p>In a chat, Claude reads an answer like this and explains it in its own words, for your business. You can then ask the next question.</p>
+</div>
+<div>
+<details name="sample" id="lease" open>
+<summary>I want to open a cafe at 135 Keen Street, Lismore. The rent is $800 a week. What should I know before I sign the lease?</summary>
+<div class="answer">
+<h3>Is the use allowed there?</h3>
+<p>Yes, the LEP 2012 land use table permits it in E2. Council still decides the application.</p>
+<h3>Do you need a DA?</h3>
+<p>Council approved a cafe here in DA 2025/38, on 12 June 2025. If that consent covers these premises and is still in force, you may not need another for the use.</p>
+<h3>Rent while you wait</h3>
+<p>At $800 a week, about $7,300 in rent while Council decides, or about $15,100 if it is slow. Of 22 real changes of use, the middle one took 64 days and about one in four took more than 132.</p>
+<h3>Council&#x27;s contribution</h3>
+<p>About $20,102 (urban) to $24,210 (rural) per 100m2 of floor area. A lawful use already there is taken off this, and can make it nothing, so say what the premises were last used for.</p>
+<h3>The building</h3>
+<p>Ask Council for the Flood Planning Level and compare it with the floor. The State map has no flood data for Lismore.</p>
+<h3>What to ask the landlord for</h3>
+<p>A copy of the consent and the Occupation Certificate the premises have now. Rent that starts when you have consent, or a way out if it is refused. Who pays the charges above. A solicitor should word it.</p>
+</div>
+</details>
+<details name="sample" id="zone">
+<summary>Can I put a cafe in an industrial unit?</summary>
+<div class="answer">
+<h3>Under the zoning</h3>
+<p>&#x27;cafe&#x27; falls under &#x27;Commercial premises&#x27;, which is prohibited in Zone E4 under the LEP 2012 land use table.</p>
+<h3>Before you give up on it</h3>
+<p>A use shown here as prohibited may still have a SEPP pathway — secondary dwellings are the common example. Check with the Duty Planner before treating this as a refusal.</p>
+</div>
+</details>
+<details name="sample" id="cost">
+<summary>What will Council charge me to turn an 80m² office into a cafe, with $50,000 of work?</summary>
+<div class="answer">
+<div class="figures"><div><b>$420</b> to lodge the DA</div><div><b>$12,310</b> contribution to Council, at the urban rate</div></div>
+<h3>The contribution might be nothing</h3>
+<p>Is this site inside the area of Policy 11.3.3? If it is, Council&#x27;s Section 7.11 and Section 64 contributions may be nil.</p>
+<h3>Credit for the old office</h3>
+<p>The allowance is not automatic. Information demonstrating the lawful existence of the previous use as at 1 January 2024 must be provided with the development application — so lodge the evidence of the previous use with the DA rather than arguing it after the consent is conditioned.</p>
+<h3>Before you sign</h3>
+<p>Indicative only. Council issues the actual figures, and the contribution is calculated at determination and payable as a condition of consent. Ask the Duty Planner for a contributions estimate before you sign a lease — it is free and it is the single most useful question a business can ask.</p>
+</div>
+</details>
+<details name="sample" id="parking">
+<summary>How many parking spaces does an 80m² cafe need, with 40 seats and 6 staff?</summary>
+<div class="answer">
+<div class="figures"><div><b>3</b> spaces inside the Lismore CBD</div><div><b>17</b> spaces anywhere else</div></div>
+<h3>Which one is yours?</h3>
+<p>You have not said whether the site is inside the Lismore CBD, and the two rates give different answers.</p>
+<h3>Where the line is</h3>
+<p>The CBD is the area shown on Map 1 of DCP Chapter 7, which is a map image and cannot be read by this tool.</p>
+<h3>How sure is the higher one?</h3>
+<p>Schedule 1&#x27;s wording leaves it open what &#x27;(whichever is greater)&#x27; applies to. Confirm with Council if the number is close to what you can provide.</p>
+<h3>Where it comes from</h3>
+<p>DCP Chapter 7 Schedule 1, p14</p>
+</div>
+</details>
+<details name="sample" id="others">
+<summary>How have other cafes gone with Council?</summary>
+<div class="answer">
+<h3>What happened</h3>
+<p>21 applications to open one since 2011, on the streets read: 20 approved, 1 withdrawn. The middle one took 52 days, and three in four were decided within 70.</p>
+<h3>Food premises, on 17 of 18</h3>
+<p>The kitchen has to meet AS 4674, and Council inspects it before you open. Give the standard to whoever designs the fitout before they start.</p>
+<h3>Trade waste, on 16 of 18</h3>
+<p>You need Council&#x27;s trade waste approval, and often a grease arrestor. Find out where one could go before you sign a lease.</p>
+<h3>Hours of operation, on 15 of 18</h3>
+<p>You can trade only in the hours approved. Ask for every hour you may want, late nights and Sundays included, because changing them later is another application.</p>
+<h3>How to read it</h3>
+<p>Council approved 746 of all 807 business applications here and refused 11, so most kinds look the same, and each is decided on its own site and merits.</p>
+</div>
+</details>
+<details name="sample" id="wait">
+<summary>How long will Council take, and what is that in rent at $800 a week?</summary>
+<div class="answer">
+<div class="figures"><div><b>64 days</b> the middle one, about $7,300 in rent</div><div><b>132 days</b> a slow one, about $15,100</div></div>
+<h3>In short</h3>
+<p>At $800 a week, about $7,300 in rent while Council decides, or about $15,100 if it is slow. Of 22 real changes of use, the middle one took 64 days and about one in four took more than 132.</p>
+<h3>On top of that</h3>
+<p>That is from lodging to a decision only. Getting the documents ready comes before it. The building approval, the fitout and the Occupation Certificate come after it.</p>
+<h3>What you can do about it</h3>
+<p>Being asked for more information went with more than twice the wait, and a complete application is the part you control.</p>
+</div>
+</details>
+<details name="sample" id="signs">
+<summary>Can I hang a sign under my awning, and put an A-frame on the footpath?</summary>
+<div class="answer">
+<h3>Under the awning</h3>
+<p>Exempt Development — no application needed. No DA and no CDC, provided the sign meets every criterion in the SEPP.</p>
+<h3>How big</h3>
+<p>These signs should not exceed 2m2 in area as a total per premises, with a maximum depth of 500mm, and located a minimum of 600mm from the kerbing edge.</p>
+<h3>The A-frame</h3>
+<p>Generally not permissible. Council owns the road reserve and will not agree to commercial signage in it except where the sign is attached to a protrusion such as an awning.</p>
+</div>
+</details>
+<details name="sample" id="approvals">
+<summary>Once I have the DA, what else does a cafe need before it opens?</summary>
+<div class="answer">
+<h3>Best done before the DA is lodged</h3>
+<ul><li>Food premises construction standards</li></ul>
+<h3>Cannot be issued until development consent exists</h3>
+<ul><li>Construction Certificate (CC)</li><li>Section 68 approval (water, sewer, stormwater)</li><li>Liquor licence</li></ul>
+<h3>Must be in place before any building work starts</h3>
+<ul><li>Building and Construction Industry Long Service Levy</li><li>Principal Certifier appointment</li></ul>
+<h3>Must be in place before the business opens or the premises is occupied</h3>
+<ul><li>Liquid Trade Waste Approval</li><li>Food business notification and registration</li><li>Food Safety Supervisor</li><li>Outdoor dining permit (footpath dining)</li><li>Commercial waste collection</li><li>Occupation Certificate (OC)</li></ul>
+<h3>Continues for as long as the business operates</h3>
+<ul><li>Annual Fire Safety Statement</li></ul>
+<h3>The one that surprises people</h3>
+<p>The one that most often surprises a café. A grease arrestor needs physical space, drainage falls and access for pump-outs, so it is a design constraint and not a form to fill in afterwards.</p>
+</div>
+</details>
+<details name="sample" id="flood">
+<summary>Is my shop going to have a flood problem?</summary>
+<div class="answer">
+<h3>What it can&#x27;t tell you</h3>
+<p>The NSW ePlanning Flood Planning Map contains no data for the Lismore LGA, so an automated lookup can never establish that a site is unaffected. Absence of a mapped constraint is not evidence the land does not flood. Lismore&#x27;s flood information comes from Council.</p>
+<h3>Who can</h3>
+<p>The free Duty Planner drop-in can read it off Map 1 in the session.</p>
+<h3>What to ask for</h3>
+<p>Ask Council for the flood hazard category and the 1 in 100 year ARI flood level for the site — this is what a Flood Information Request or a s10.7 planning certificate answers.</p>
+<h3>What the level is</h3>
+<p>The 1 in 100 year ARI flood level for the site, from Map 2 of DCP Chapter 8, plus 300mm freeboard.</p>
+</div>
+</details>
+</div>
+</div></section>
+<section class="band deep"><div class="in split even">
+<div>
+<h2>A page to take to Council</h2>
+<p>Council's Duty Planner gives free 15-minute sessions, with no appointment. Ask Claude for a one-page PDF and the app makes this: the questions worth asking for your site, in order, with room to write the answers.</p>
+<p>This one is for a cafe at 135 Keen Street, Lismore.</p>
+<p><a href="sample-brief.pdf">Open the sample page (PDF)</a></p>
+</div>
+<div><a class="sheet" href="sample-brief.pdf"><img src="sample-brief.png" width="910" height="1286" loading="lazy" alt="The sample page, headed Questions for Council's Duty Planner. It lists the site, five questions to ask in order with space for answers, and what the application may cost."></a></div>
+</div></section>
+<section class="band" id="covers"><div class="in">
+<h2>What it covers</h2>
+<div class="cover">
+<div><h3>Your site</h3><p>Its zone, height limit, and heritage and bushfire mapping, from an address or a lot number. Also what Council approved or refused there since 2011, for business applications on the main streets.</p></div>
+<div><h3>The rules</h3><p>Whether a use is allowed in a zone. Parking, signs, flood, heritage, waste and shopfronts. Setbacks and standards for homes, and Nimbin's own chapter.</p></div>
+<div><h3>Money and time</h3><p>Council's 2026-27 fees, the contributions that often cost far more than the fee, and how long real applications took.</p></div>
+<div><h3>The paperwork</h3><p>The documents to prepare, the approvals that come after the DA, and a check of what is still missing before you lodge.</p></div>
+</div>
+<div class="cover">
+<div><h3>Where the answers come from</h3><p>Lismore's Local Environmental Plan 2012 and Development Control Plan, Council's fee schedule, NSW Government planning maps, and Council's public DA Tracker as it stood on 22 December 2026.</p></div>
+<div><h3>What it won't do</h3><p>It won't guess your chances, lodge anything, or work outside the Lismore council area. It doesn't know your flood level, and it doesn't cover State planning policies, which can change an answer. Where it can't be sure, it says so and gives you the question to ask Council.</p></div>
+</div>
+</div></section>
+<section class="band field" id="connect"><div class="in split">
+<div>
+<h2>Connect it to Claude</h2>
+<p>You need a Claude account. The add-on itself is free, with nothing to sign up for.</p>
+</div>
+<div>
+<ol>
+<li>In Claude, open <b>Customize</b>, then <b>Connectors</b>.</li>
+<li>Choose <b>Add custom connector</b>. It may be under <b>Add</b>.</li>
+<li>Paste this address: <code class="url">https://lismore-da-mcp.onrender.com/mcp</code></li>
+<li>If it asks how to sign in, choose <b>No sign-in</b>. Then choose <b>Add</b>.</li>
+<li>Start a chat and ask, for example, "I want to open a cafe at 135 Keen Street, Lismore. Where do I start?"</li>
+</ol>
+<p>On a free Claude plan you can add one custom connector. On a Team or Enterprise plan, an owner has to add it. <a href="https://claude.com/docs/connectors/custom/add-unlisted">Claude's own guide</a> has the details.</p>
+<p>If nobody has used the app for a while, the first answer can take up to a minute.</p>
+</div>
+</div></section>
+</main>
+<footer class="band deep"><div class="in">
+<p><b>Not Council's.</b> The Lismore DA assistant is an independent tool. Lismore City Council did not make, review or endorse it. Its answers are guidance, not a decision or legal advice, so check anything you are about to spend money on with Council on (02) 6625 0500.</p>
+<p><b>Your privacy.</b> This page has no cookies and no tracking. The app doesn't store what you ask. To find a zone, it sends the address to the NSW Government's mapping service. Please leave out your name and phone number, because the app doesn't need them.</p>
+<p><b>Something wrong?</b> <a href="https://github.com/JacksonFraser/lismore-da-mcp/issues">Report it on GitHub</a>, where the code is public too.</p>
+</div></footer>
+</body>
+</html>
