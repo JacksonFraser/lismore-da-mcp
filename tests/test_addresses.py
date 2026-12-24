@@ -101,6 +101,11 @@ class TestParsing:
         for key, value in expected.items():
             assert parsed[key] == value, f"{text}: {key}"
 
+    def test_a_tenancy_written_with_a_slash(self):
+        for typed in ("14/126 Molesworth Street, Lismore", "7-8/126 Molesworth Street Lismore", "3A / 126 Molesworth St, Lismore"):
+            assert parse_address(typed)["house_number"] == "126"
+            assert parse_address(typed)["suburb"] == "Lismore"
+
     def test_tenancy_prefix_is_not_read_as_the_street_number(self):
         """'Shop 3, 88 Keen Street' is number 88, not number 3."""
         assert parse_address("Shop 3, 88 Keen Street, Lismore")["house_number"] == "88"

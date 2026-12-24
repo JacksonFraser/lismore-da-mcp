@@ -56,6 +56,7 @@ VALID_ARGS = {
     "lookup_zone_by_address": {"address": "12 Keen Street, Lismore"},
     "lookup_site_constraints": {"address": "12 Keen Street, Lismore"},
     "find_precedents": {"proposed_use": "cafe"},
+    "what_could_open_here": {"address": "12 Keen Street, Lismore"},
     "site_history": {"address": "133 Keen Street, Lismore"},
     "get_setback_requirements": {"setback_type": "front"},
     "check_referrals": {"development_characteristics": ["bushfire"]},

@@ -10,6 +10,7 @@ from lismore_da_mcp.tools import (  # noqa: F401
     documents,
     fees,
     heritage,
+    openings,
     parking,
     planning,
     precedents,

@@ -17,6 +17,8 @@ But not careless: matching inside words told every barber to get a liquor licenc
 NOT_WHAT_IT_SOUNDS_LIKE = (
     "nail bar", "brow bar", "lash bar", "beauty bar", "blow dry bar", "hair bar", "skin bar",
     "public bar area", "kitchen showroom", "kitchen shop", "food photography",
+    # Not a hospital and not a school, in the LEP's terms or anyone's.
+    "veterinary hospital", "vet hospital", "animal hospital", "information and education",
 )
 
 ACTIVITY_WORDS = {
@@ -71,6 +73,9 @@ ACTIVITY_WORDS = {
         "aged care", "nursing", "hospital", "health services", "correctional", "detention",
         "eco-tourist", "group home", "respite", "emergency services", "evacuation",
         "hazardous", "offensive",
+        # "Tourist and visitor accommodation", (p) in the clause.
+        "tourist and visitor accommodation", "tourist accommodation", "visitor accommodation", "motel",
+        "bed and breakfast", "backpacker*", "farm stay", "serviced apartment", "holiday accommodation",
     ),
 }
 

@@ -99,7 +99,7 @@ is due, and changing the figure without its dates fails a test.
 | Layer | Where | What |
 |---|---|---|
 | Facts | `data/` | Hand-transcribed source content: zones, parking, contributions, fees, definitions, standards, referrals, flood, heritage, heritage items, commercial, waste, nimbin, signage, timing, readiness, interpretations, … |
-| Domain logic | `fees.py`, `contributions.py`, `parking.py`, `signage.py`, `approvals.py`, `timing.py`, `readiness.py`, `brief.py` (what is on the printed page) and `brief_page.py` (drawing it), `flood.py`, `standards.py`, `heritage.py`, `commercial.py`, `waste.py`, `villages.py`, `interpretations.py`, `activities.py`, `landuse.py`, `addresses.py`, `parcels.py`, `site_history.py`, `earlier_consent.py`, `lease.py`, `precedents.py`, `search.py`, `index.py`, `vocabulary.py` | Computation over the facts. |
+| Domain logic | `fees.py`, `contributions.py`, `parking.py`, `signage.py`, `approvals.py`, `timing.py`, `readiness.py`, `brief.py` (what is on the printed page) and `brief_page.py` (drawing it), `flood.py`, `standards.py`, `heritage.py`, `commercial.py`, `waste.py`, `villages.py`, `interpretations.py`, `activities.py`, `landuse.py`, `addresses.py`, `parcels.py`, `site_history.py`, `earlier_consent.py`, `lease.py`, `precedents.py`, `openings.py`, `search.py`, `index.py`, `vocabulary.py` | Computation over the facts. |
 | Tools | `tools/` | One module per domain. Handlers format; they do not compute. |
 | SEE | `see/` | `draft` for the written SEE; `fields`, `layout`, `fill`, `generate`, `parsers` for the Council PDF. |
 | Plumbing | `registry.py`, `app.py`, `transport.py`, `observability.py`, `config.py` | Registration, the `Server` object, stdio/HTTP, logging, paths. |
@@ -329,6 +329,12 @@ is approved, so a rate misleads. Refusals come first, and nothing is summed up f
 What Council asked for is said with its count ("on 17 of 18"), as practice. The kinds of condition are
 in `data/conditions.py`; what a person copied out of a notice (hours, numbers of people, reasons for a
 refusal) is in `data/notices.py`. A notice's own wording goes in neither, because it names people.
+
+**`openings.py` starts from the address and runs a list of businesses past it.** It knows nothing new:
+zoning, parking, contributions, history and activities all come from their own modules. The list is
+`data/openings.py`, each entry a word the other tools already place; one that needs a guess goes in
+`NOT_ON_THE_LIST`. It sorts by what is extra to deal with, **never by how likely approval is or how a business would
+trade**. LEP Schedule 1 (uses allowed on particular land whatever the zone) is there too, and only this tool reads it.
 
 **Never add a figure you have not read in the source document**, and prefer recording an absence
 to a plausible guess. Invented figures look researched because they collide with a real number
