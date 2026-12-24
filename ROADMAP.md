@@ -1121,6 +1121,28 @@ is calculated.
 
 **Cost:** a day once T5 and U1 exist.
 
+### U4 — `what_could_open_here`: the address first, then the business · **DONE 2026-12-25**
+
+> **Landed** as one tool (`openings.py`, `data/openings.py`), at the owner's request. Every other tool starts with a
+> business. This starts with premises, for somebody with an empty shop and no fixed idea, and is the half of a
+> shop finder that needs no listings.
+>
+> - **About 40 ordinary businesses, sorted by what is extra to deal with**, not by a score: approved here before;
+>   allowed with the fewest extra steps; allowed with more to sort out; ask Council; not allowed by the table. A refusal
+>   at the address is an extra step, first in its list.
+> - **Never advice about trade and never a chance of approval.** It says so in every answer.
+> - **LEP Schedule 1 is read for the first time.** It allows some uses on particular land whatever its zone, such as food and
+>   drink at 34 and 36 Union Street, South Lismore. `check_permissibility` takes a zone and not an address, so it
+>   still cannot. Item 9, beside the rail corridor, is only on a map, so South Lismore addresses are told to ask.
+> - **The parking map settles something after all.** All of Chapter 7's CBD outline is in the suburb of Lismore, so an
+>   address in another suburb is outside it. In Lismore both figures are still given.
+> - **Found on the way:** a vet and a gallery were given the stricter flood test for hospitals and schools, and a motel and
+>   a bed and breakfast, which clause 5.22 does name, were not. Fixed in `data/activities.py`, so every tool gets it.
+> - **Left open:** `get_parking_rates` gives "hotel or motel accommodation" the CBD fixed rate, where §7.7.3.1 keeps tourist
+>   accommodation on Schedule 1. "Motel" is right. This tool asks about "motel".
+> - **No public web page.** A page that takes an address is the web front end listed under *Deliberately not doing*,
+>   and that decision is still the owner's.
+
 **Order within the phase:** U1 first — it is cheapest, it underpins the contribution allowance,
 and it would have flagged the one refusal in the sample. U2 reuses its snapshot. U3 needs T5.
 

@@ -56,13 +56,14 @@ claude
 
 ## Available MCP Tools
 
-36 tools in total.
+37 tools in total.
 
 **Lookups**
 
 | Tool | Description |
 |------|-------------|
 | `lookup_zone_by_address` | Find the LEP zone applying to a street address, or to a lot and plan number where the address does not resolve (live NSW Government mapping lookup) |
+| `what_could_open_here` | The other way round from the rest: give it an address and it says which of about 40 ordinary businesses the zoning allows there, which have the fewest extra steps, and what Council has already approved or refused at the address and on the street |
 | `lookup_site_constraints` | Height limit, minimum lot size, heritage, bushfire and flood mapping for an address or a lot |
 | `site_history` | What Council has already approved, refused or limited at an address or lot since 2011, from a dated copy of its public DA Tracker. Business applications only |
 | `find_precedents` | What Council did with other applications for the same kind of business since 2011: the refused and withdrawn first and why, how long they took, the conditions it usually set and the hours it allowed, and the latest by DA number. Real decisions to read, never a chance of approval |

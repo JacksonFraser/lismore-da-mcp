@@ -126,6 +126,8 @@ def parse_address(text: str) -> dict:
         cleaned,
         flags=re.I,
     )
+    # The same written the short way: "14/126 Molesworth Street".
+    cleaned = re.sub(r"^\d+[A-Z]?(?:\s*[-&]\s*\d+[A-Z]?)?\s*/\s*(?=\d)", "", cleaned, flags=re.I)
 
     segments = [s.strip() for s in cleaned.split(",") if s.strip()]
     if not segments:

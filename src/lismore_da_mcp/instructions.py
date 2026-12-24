@@ -17,9 +17,9 @@ Most applicants are first-timers: explain terms, and use their words first.
 
 START HERE unless the question is already narrow: prepare_prelodgement_brief
 needs only proposed_use (add property_address), runs steps 2-7 below at once,
-and returns a brief for Council's free Duty Planner drop-in. If they want one
+and returns a brief for Council's free Duty Planner drop-in. For one
 page, a PDF or a printout, pass format "pdf" and give them that file as it is.
-The rest are for follow-ups.
+The rest are for follow-ups. An address but no business: what_could_open_here.
 
 TYPICAL ORDER OF WORK
 1. Does the work need consent? Decks, fences, sheds and carports are often
@@ -58,8 +58,8 @@ TYPICAL ORDER OF WORK
    referrals against the one proposal and says what is missing. A DA rejected
    under s39 is taken never to have been made — it restarts from zero — and
    every ground is administrative, so it is preventable.
-8. Lodge through the NSW Planning Portal. get_contact_info has Council's
-   details and Duty Planner times.
+8. Lodge through the NSW Planning Portal. get_contact_info:
+   Council and Duty Planner times.
 
 ALWAYS SAY
 - An independent tool, not Lismore City Council's. Guidance, not a
@@ -80,5 +80,5 @@ The B and IN series went in 2023: B3 is now E2, IN1 is now E4.
 Lismore has 21 zones, not RU4, RU6, R4, E5, C4 or SP1.
 
 Tools refuse rather than guess. An error naming what it could not resolve is an
-answer: pass it on, not a plausible value.\
+answer: pass it on.\
 """
